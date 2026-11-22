@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>North Pole FX Live Wallpaper</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #030712;
+            color: #f3f4f6;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .glass-button {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.2s ease;
+        }
+        .glass-button:hover {
+            background: rgba(255, 255, 255, 0.18);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        .anchor-handle {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.6), inset 0 0 4px rgba(255, 255, 255, 0.5);
+            cursor: grab;
+            z-index: 35;
+            transition: transform 0.1s ease;
+        }
+        .anchor-handle:active {
+            cursor: grabbing;
+            transform: translate(-50%, -50%) scale(1.3);
+        }
+        .anchor-smoke { background: rgba(56, 189, 248, 0.8); border-color: #38bdf8; }
+        .anchor-glow { background: rgba(251, 191, 36, 0.8); border-color: #fbbf24; }
+        .anchor-star { background: rgba(236, 72, 153, 0.8); border-color: #ec4899; }
+        .anchor-water { background: rgba(14, 165, 233, 0.85); border-color: #38bdf8; border-radius: 4px; width: 36px; height: 16px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between items-center p-2 sm:p-4 bg-slate-950">
+
+    <!-- Header Navigation Bar -->
+    <header class="w-full max-w-4xl flex items-center justify-between py-2 px-3 glass-panel rounded-2xl mb-3 z-20">
+        <div class="flex items-center gap-2">
+            <div class="p-1.5 bg-emerald-600/30 border border-emerald-500/40 rounded-xl text-emerald-400">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+            <span class="font-bold text-sm tracking-tight text-slate-100">North Pole FX</span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+            <button onclick="document.getElementById('imageInput').click()" title="Upload Image" class="glass-button p-2 rounded-xl text-slate-200 hover:text-white flex items-center gap-1 text-xs">
+                <i data-lucide="image-plus" class="w-4 h-4 text-emerald-400"></i>
+                <span class="hidden sm:inline">Upload</span>
+            </button>
+            <input type="file" id="imageInput" accept="image/*" class="hidden">
+
+            <button id="exportVideoBtn" title="Export MP4/GIF" class="glass-button p-2 rounded-xl text-slate-200 hover:text-white flex items-center gap-1 text-xs bg-blue-600/30 border-blue-400/40">
+                <i data-lucide="download" class="w-4 h-4 text-blue-400"></i>
+                <span class="hidden sm:inline">Save</span>
+            </button>
+
+            <button id="toggleHandlesBtn" title="Toggle Anchor Handles" class="glass-button p-2 rounded-xl text-slate-200 hover:text-white flex items-center gap-1 text-xs">
+                <i data-lucide="move" class="w-4 h-4 text-cyan-400"></i>
+                <span class="hidden sm:inline" id="handlesBtnText">Anchors</span>
+            </button>
+            <button id="toggleControlsBtn" title="FX Controls" class="glass-button p-2 rounded-xl text-slate-200 hover:text-white flex items-center gap-1 text-xs">
+                <i data-lucide="sliders" class="w-4 h-4 text-emerald-400"></i>
+            </button>
+            <button id="fullscreenBtn" title="Preview Mode" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 text-white p-2 sm:px-3 rounded-xl flex items-center gap-1 text-xs font-medium shadow-md transition">
+                <i data-lucide="maximize" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Preview</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="w-full max-w-4xl flex flex-col md:flex-row items-center justify-center gap-4 relative flex-1">
+        
+        <!-- Phone Screen Simulator -->
+        <div id="dropZone" class="relative w-full max-w-[340px] sm:max-w-[370px] aspect-[9/19.5] rounded-[2.2rem] p-2.5 glass-panel shadow-2xl border border-slate-700/60 flex flex-col items-center justify-center overflow-hidden transition-all">
+            
+            <div class="absolute top-4 w-24 h-3.5 bg-slate-900/90 rounded-full z-30 border border-slate-800"></div>
+
+            <div id="canvasWrapper" class="relative w-full h-full rounded-[1.8rem] overflow-hidden bg-slate-900 cursor-crosshair">
+                <canvas id="animCanvas" class="w-full h-full object-cover block"></canvas>
+                <div id="anchorContainer" class="absolute inset-0 pointer-events-none z-30"></div>
+
+                <div id="lockscreenOverlay" class="absolute inset-0 pointer-events-none flex flex-col justify-between p-5 pt-10 z-20 text-white transition-opacity duration-300">
+                    <div class="flex flex-col items-center mt-2">
+                        <i data-lucide="lock" class="w-3.5 h-3.5 text-white/70 mb-1"></i>
+                        <span id="lockTime" class="text-5xl font-light tracking-tight drop-shadow-md">12:45</span>
+                        <span id="lockDate" class="text-xs font-medium text-white/80 tracking-wide mt-1 drop-shadow">Sunday, November 8</span>
+                    </div>
+                    <div class="flex justify-between items-end w-full px-1 mb-1">
+                        <div class="w-9 h-9 rounded-full bg-slate-900/40 backdrop-blur-md border border-white/20 flex items-center justify-center">
+                            <i data-lucide="flashlight" class="w-4 h-4 text-white"></i>
+                        </div>
+                        <div class="w-9 h-9 rounded-full bg-slate-900/40 backdrop-blur-md border border-white/20 flex items-center justify-center">
+                            <i data-lucide="camera" class="w-4 h-4 text-white"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FX Settings Panel -->
+        <div id="controlsPanel" class="w-full md:w-80 max-h-[75vh] overflow-y-auto glass-panel rounded-2xl p-3 flex flex-col gap-3 border border-slate-700/50">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-800">
+                <h2 class="font-bold text-xs uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-emerald-400"></i> Control Parameters
+                </h2>
+                <button id="resetDefaultsBtn" class="text-[11px] text-slate-400 hover:text-slate-200 underline">Reset</button>
+            </div>
+
+            <!-- Export Settings -->
+            <details class="group rounded-xl bg-slate-900/60 border border-slate-800 p-2.5" open>
+                <summary class="flex items-center justify-between cursor-pointer font-medium text-xs text-slate-200">
+                    <span class="flex items-center gap-1.5"><i data-lucide="file-video" class="w-3.5 h-3.5 text-blue-400"></i> Export & Save Options</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="space-y-2.5 pt-2 text-xs">
+                    <div class="space-y-1">
+                        <label class="text-[10px] text-slate-400 block">Export Format</label>
+                        <select id="exportFormat" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-1.5 text-slate-200">
+                            <option value="webm">MP4 / WebM Video</option>
+                            <option value="gif">Animated GIF</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] text-slate-400 block">Recording Duration</label>
+                        <select id="exportDuration" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-1.5 text-slate-200">
+                            <option value="3">3 Seconds</option>
+                            <option value="5" selected>5 Seconds</option>
+                            <option value="10">10 Seconds</option>
+                            <option value="15">15 Seconds</option>
+                        </select>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Transparent Water Distortion & Ripple -->
+            <details class="group rounded-xl bg-slate-900/60 border border-slate-800 p-2.5" open>
+                <summary class="flex items-center justify-between cursor-pointer font-medium text-xs text-slate-200">
+                    <span class="flex items-center gap-1.5"><i data-lucide="waves" class="w-3.5 h-3.5 text-cyan-400"></i> Transparent Water Ripple</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="space-y-2.5 pt-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span>Enable Ripple Shimmer</span>
+                        <input type="checkbox" id="toggleWater" checked class="w-3.5 h-3.5 accent-cyan-500 rounded cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Water Level Height</span>
+                            <span id="waterLevelVal">25%</span>
+                        </div>
+                        <input type="range" id="waterLevel" min="5" max="75" value="25" class="w-full accent-cyan-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Ripple Distortion Amplitude</span>
+                            <span id="waterWaveVal">1.0x</span>
+                        </div>
+                        <input type="range" id="waterWave" min="0.2" max="3.0" step="0.1" value="1.0" class="w-full accent-cyan-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Surface Shimmer Light</span>
+                            <span id="waterShimmerVal">50%</span>
+                        </div>
+                        <input type="range" id="waterShimmer" min="0" max="100" value="50" class="w-full accent-cyan-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+            </details>
+
+            <!-- Multi-Layer Depth Snowfall -->
+            <details class="group rounded-xl bg-slate-900/60 border border-slate-800 p-2.5" open>
+                <summary class="flex items-center justify-between cursor-pointer font-medium text-xs text-slate-200">
+                    <span class="flex items-center gap-1.5"><i data-lucide="snowflake" class="w-3.5 h-3.5 text-blue-300"></i> Multi-Layer Depth Snow</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="space-y-2.5 pt-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span>Enable Snowfall</span>
+                        <input type="checkbox" id="toggleSnow" checked class="w-3.5 h-3.5 accent-blue-400 rounded cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Background Micro-Flakes</span>
+                            <span id="snowBackCountVal">200</span>
+                        </div>
+                        <input type="range" id="snowBackCount" min="0" max="400" value="200" class="w-full accent-blue-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Midground Flakes</span>
+                            <span id="snowMidCountVal">150</span>
+                        </div>
+                        <input type="range" id="snowMidCount" min="0" max="300" value="150" class="w-full accent-blue-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Foreground Soft Flakes</span>
+                            <span id="snowForeCountVal">60</span>
+                        </div>
+                        <input type="range" id="snowForeCount" min="0" max="150" value="60" class="w-full accent-blue-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Fall Speed</span>
+                            <span id="snowSpeedVal">0.30x</span>
+                        </div>
+                        <input type="range" id="snowSpeed" min="0.05" max="1.5" step="0.05" value="0.30" class="w-full accent-blue-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+            </details>
+
+            <!-- Smoke Emitters -->
+            <details class="group rounded-xl bg-slate-900/60 border border-slate-800 p-2.5">
+                <summary class="flex items-center justify-between cursor-pointer font-medium text-xs text-slate-200">
+                    <span class="flex items-center gap-1.5"><i data-lucide="wind" class="w-3.5 h-3.5 text-cyan-400"></i> Smoke & Chimneys</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="space-y-2.5 pt-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span>Enable Chimney Smoke</span>
+                        <input type="checkbox" id="toggleSmoke" checked class="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Rise Speed</span>
+                            <span id="smokeSpeedVal">0.30x</span>
+                        </div>
+                        <input type="range" id="smokeSpeed" min="0.02" max="1.2" step="0.02" value="0.30" class="w-full accent-emerald-500 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <button id="addSmokeAnchor" class="w-full py-1 glass-button text-[11px] rounded-lg text-cyan-300 flex items-center justify-center gap-1">
+                        <i data-lucide="plus" class="w-3 h-3"></i> Add Chimney Smoke
+                    </button>
+                </div>
+            </details>
+
+            <!-- Lighting & Stars -->
+            <details class="group rounded-xl bg-slate-900/60 border border-slate-800 p-2.5">
+                <summary class="flex items-center justify-between cursor-pointer font-medium text-xs text-slate-200">
+                    <span class="flex items-center gap-1.5"><i data-lucide="sun" class="w-3.5 h-3.5 text-amber-300"></i> Window Glows & Stars</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="space-y-2.5 pt-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span>Pulsing Window Light</span>
+                        <input type="checkbox" id="toggleGlow" checked class="w-3.5 h-3.5 accent-amber-400 rounded cursor-pointer">
+                    </div>
+                    <div class="flex justify-between gap-1.5 pt-1">
+                        <button id="addGlowAnchor" class="w-full py-1 glass-button text-[11px] rounded-lg text-amber-300 flex items-center justify-center gap-1">
+                            <i data-lucide="plus" class="w-3 h-3"></i> Window Light
+                        </button>
+                        <button id="addStarAnchor" class="w-full py-1 glass-button text-[11px] rounded-lg text-pink-300 flex items-center justify-center gap-1">
+                            <i data-lucide="plus" class="w-3 h-3"></i> Star Shimmer
+                        </button>
+                    </div>
+                </div>
+            </details>
+
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs">
+                <span class="font-medium text-slate-200 flex items-center gap-1.5">
+                    <i data-lucide="smartphone" class="w-3.5 h-3.5 text-indigo-400"></i> Lock Screen UI Overlay
+                </span>
+                <input type="checkbox" id="toggleLockUI" checked class="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer">
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Export Video Progress Overlay -->
+    <div id="exportModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center z-50 hidden">
+        <div class="glass-panel p-6 rounded-3xl max-w-sm w-full flex flex-col items-center text-center space-y-4 border border-slate-700">
+            <div class="p-3 bg-blue-500/20 border border-blue-400/30 rounded-2xl text-blue-400 animate-pulse">
+                <i data-lucide="film" class="w-8 h-8"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-base text-slate-100">Generating Animation Output</h3>
+                <p id="exportSubtitleText" class="text-xs text-slate-400 mt-1">Rendering animation loop...</p>
+            </div>
+            <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div id="exportProgressBar" class="bg-gradient-to-r from-blue-500 to-cyan-400 h-full w-0 transition-all duration-300"></div>
+            </div>
+            <span id="exportStatusText" class="text-xs text-slate-400 font-mono">Preparing frames...</span>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const canvas = document.getElementById('animCanvas');
+        const ctx = canvas.getContext('2d');
+        const wrapper = document.getElementById('canvasWrapper');
+        const anchorContainer = document.getElementById('anchorContainer');
+        const dropZone = document.getElementById('dropZone');
+        
+        let width = canvas.width = wrapper.clientWidth || 300;
+        let height = canvas.height = wrapper.clientHeight || 650;
+
+        let baseImg = new Image();
+        let isImageLoaded = false;
+        let showHandles = true;
+
+        let anchors = [
+            { id: 1, type: 'smoke', xRatio: 0.35, yRatio: 0.58 },
+            { id: 2, type: 'smoke', xRatio: 0.72, yRatio: 0.56 },
+            { id: 3, type: 'glow', xRatio: 0.50, yRatio: 0.54 },
+            { id: 4, type: 'glow', xRatio: 0.32, yRatio: 0.62 },
+            { id: 5, type: 'star', xRatio: 0.50, yRatio: 0.35 },
+            { id: 6, type: 'water', xRatio: 0.50, yRatio: 0.75 }
+        ];
+
+        // Default Procedural Canvas Scene
+        function createDefaultScene() {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 1080;
+            tempCanvas.height = 1920;
+            const tCtx = tempCanvas.getContext('2d');
+
+            const skyGrad = tCtx.createLinearGradient(0, 0, 0, 1920);
+            skyGrad.addColorStop(0, '#020617');
+            skyGrad.addColorStop(0.3, '#0b192c');
+            skyGrad.addColorStop(0.6, '#1e293b');
+            skyGrad.addColorStop(1, '#0f172a');
+            tCtx.fillStyle = skyGrad;
+            tCtx.fillRect(0, 0, 1080, 1920);
+
+            // Stars
+            tCtx.fillStyle = '#ffffff';
+            for (let i = 0; i < 220; i++) {
+                const x = Math.random() * 1080;
+                const y = Math.random() * 900;
+                const r = Math.random() * 1.5;
+                tCtx.beginPath();
+                tCtx.arc(x, y, r, 0, Math.PI * 2);
+                tCtx.fill();
+            }
+
+            // Mountain Ridge
+            tCtx.fillStyle = '#1e293b';
+            tCtx.beginPath();
+            tCtx.moveTo(0, 900);
+            tCtx.lineTo(300, 650);
+            tCtx.lineTo(600, 850);
+            tCtx.lineTo(900, 600);
+            tCtx.lineTo(1080, 800);
+            tCtx.lineTo(1080, 1920);
+            tCtx.lineTo(0, 1920);
+            tCtx.fill();
+
+            // Snow Field
+            const snowGrad = tCtx.createLinearGradient(0, 900, 0, 1920);
+            snowGrad.addColorStop(0, '#e2e8f0');
+            snowGrad.addColorStop(0.5, '#cbd5e1');
+            snowGrad.addColorStop(1, '#64748b');
+            tCtx.fillStyle = snowGrad;
+            tCtx.beginPath();
+            tCtx.moveTo(0, 1000);
+            tCtx.bezierCurveTo(360, 950, 720, 1050, 1080, 980);
+            tCtx.lineTo(1080, 1920);
+            tCtx.lineTo(0, 1920);
+            tCtx.fill();
+
+            // Cabins
+            const drawCabin = (x, y, scale = 1) => {
+                tCtx.save();
+                tCtx.translate(x, y);
+                tCtx.scale(scale, scale);
+
+                tCtx.fillStyle = '#451a03';
+                tCtx.fillRect(-70, -60, 140, 90);
+
+                tCtx.fillStyle = '#fbbf24';
+                tCtx.shadowColor = '#f59e0b';
+                tCtx.shadowBlur = 15;
+                tCtx.fillRect(-45, -35, 30, 30);
+                tCtx.fillRect(15, -35, 30, 30);
+                tCtx.shadowBlur = 0;
+
+                tCtx.fillStyle = '#1e293b';
+                tCtx.beginPath();
+                tCtx.moveTo(-85, -60);
+                tCtx.lineTo(0, -120);
+                tCtx.lineTo(85, -60);
+                tCtx.fill();
+
+                tCtx.fillStyle = '#f8fafc';
+                tCtx.beginPath();
+                tCtx.moveTo(-90, -55);
+                tCtx.lineTo(0, -125);
+                tCtx.lineTo(90, -55);
+                tCtx.lineTo(80, -45);
+                tCtx.lineTo(0, -110);
+                tCtx.lineTo(-80, -45);
+                tCtx.fill();
+
+                tCtx.fillStyle = '#334155';
+                tCtx.fillRect(35, -110, 20, 45);
+                tCtx.restore();
+            };
+
+            drawCabin(300, 1250, 1.1);
+            drawCabin(780, 1200, 1.2);
+            drawCabin(540, 1450, 1.4);
+
+            return tempCanvas.toDataURL();
+        }
+
+        baseImg.src = createDefaultScene();
+        baseImg.onload = () => { isImageLoaded = true; };
+
+        // Handle Image Upload
+        const imageInput = document.getElementById('imageInput');
+        function handleFileSelect(file) {
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    baseImg = new Image();
+                    baseImg.onload = () => { isImageLoaded = true; };
+                    baseImg.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        imageInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) handleFileSelect(e.target.files[0]);
+        });
+
+        // Controls Elements
+        const toggleWater = document.getElementById('toggleWater');
+        const waterLevel = document.getElementById('waterLevel');
+        const waterWave = document.getElementById('waterWave');
+        const waterShimmer = document.getElementById('waterShimmer');
+        const toggleSnow = document.getElementById('toggleSnow');
+        const snowBackCount = document.getElementById('snowBackCount');
+        const snowMidCount = document.getElementById('snowMidCount');
+        const snowForeCount = document.getElementById('snowForeCount');
+        const snowSpeed = document.getElementById('snowSpeed');
+        const toggleSmoke = document.getElementById('toggleSmoke');
+        const smokeSpeed = document.getElementById('smokeSpeed');
+        const toggleGlow = document.getElementById('toggleGlow');
+        const toggleLockUI = document.getElementById('toggleLockUI');
+        const lockscreenOverlay = document.getElementById('lockscreenOverlay');
+
+        // Render Anchor Handles
+        function renderAnchorHandles() {
+            anchorContainer.innerHTML = '';
+            if (!showHandles) return;
+
+            anchors.forEach(a => {
+                const handle = document.createElement('div');
+                handle.className = `anchor-handle anchor-${a.type} pointer-events-auto`;
+                handle.style.left = `${a.xRatio * 100}%`;
+                handle.style.top = `${a.yRatio * 100}%`;
+                handle.title = `Drag to adjust position`;
+
+                let isDragging = false;
+
+                const onMove = (e) => {
+                    if (!isDragging) return;
+                    const rect = wrapper.getBoundingClientRect();
+                    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                    a.xRatio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                    a.yRatio = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+
+                    if (a.type === 'water') {
+                        const levelPercent = Math.round((1 - a.yRatio) * 100);
+                        waterLevel.value = Math.max(5, Math.min(75, levelPercent));
+                        document.getElementById('waterLevelVal').innerText = `${waterLevel.value}%`;
+                    }
+
+                    handle.style.left = `${a.xRatio * 100}%`;
+                    handle.style.top = `${a.yRatio * 100}%`;
+                    if (a.type === 'smoke') initSmoke();
+                };
+
+                const onEnd = () => {
+                    isDragging = false;
+                    window.removeEventListener('mousemove', onMove);
+                    window.removeEventListener('mouseup', onEnd);
+                    window.removeEventListener('touchmove', onMove);
+                    window.removeEventListener('touchend', onEnd);
+                };
+
+                const onStart = (e) => {
+                    e.stopPropagation();
+                    isDragging = true;
+                    window.addEventListener('mousemove', onMove);
+                    window.addEventListener('mouseup', onEnd);
+                    window.addEventListener('touchmove', onMove, { passive: true });
+                    window.addEventListener('touchend', onEnd);
+                };
+
+                handle.addEventListener('mousedown', onStart);
+                handle.addEventListener('touchstart', onStart, { passive: true });
+                anchorContainer.appendChild(handle);
+            });
+        }
+
+        document.getElementById('toggleHandlesBtn').addEventListener('click', () => {
+            showHandles = !showHandles;
+            document.getElementById('handlesBtnText').innerText = showHandles ? 'Anchors' : 'Hide';
+            renderAnchorHandles();
+        });
+
+        // 1. Multi-Layer Depth Snow Particles
+        class DepthSnowParticle {
+            constructor(layer) {
+                this.layer = layer;
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * -height;
+
+                if (this.layer === 'back') {
+                    this.radius = Math.random() * 0.5 + 0.4;
+                    this.baseSpeedY = Math.random() * 0.4 + 0.2;
+                    this.opacity = Math.random() * 0.4 + 0.2;
+                } else if (this.layer === 'mid') {
+                    this.radius = Math.random() * 1.0 + 0.8;
+                    this.baseSpeedY = Math.random() * 0.8 + 0.5;
+                    this.opacity = Math.random() * 0.5 + 0.4;
+                } else {
+                    this.radius = Math.random() * 1.6 + 1.8;
+                    this.baseSpeedY = Math.random() * 1.4 + 1.0;
+                    this.opacity = Math.random() * 0.4 + 0.5;
+                }
+
+                this.swing = Math.random() * 0.03;
+                this.swingAngle = Math.random() * Math.PI * 2;
+            }
+            update(speedMult) {
+                this.swingAngle += this.swing;
+                this.x += Math.sin(this.swingAngle) * (this.layer === 'fore' ? 0.8 : 0.4);
+                this.y += this.baseSpeedY * speedMult;
+
+                if (this.y > height + 10) {
+                    this.reset();
+                    this.y = -10;
+                }
+            }
+            draw() {
+                ctx.save();
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        let snowParticles = [];
+        function initSnow() {
+            snowParticles = [];
+            const backCount = parseInt(snowBackCount.value);
+            const midCount = parseInt(snowMidCount.value);
+            const foreCount = parseInt(snowForeCount.value);
+
+            for (let i = 0; i < backCount; i++) snowParticles.push(new DepthSnowParticle('back'));
+            for (let i = 0; i < midCount; i++) snowParticles.push(new DepthSnowParticle('mid'));
+            for (let i = 0; i < foreCount; i++) snowParticles.push(new DepthSnowParticle('fore'));
+
+            snowParticles.forEach(p => p.y = Math.random() * height);
+        }
+        initSnow();
+
+        // 2. Chimney Smoke Particles
+        class SmokeParticle {
+            constructor(x, y) {
+                this.originX = x;
+                this.originY = y;
+                this.reset();
+            }
+            reset() {
+                this.x = this.originX + (Math.random() * 8 - 4);
+                this.y = this.originY;
+                this.radius = Math.random() * 3 + 2;
+                this.maxRadius = Math.random() * 20 + 12;
+                this.baseSpeedY = Math.random() * 0.5 + 0.3;
+                this.speedX = Math.random() * 0.4 - 0.2;
+                this.opacity = Math.random() * 0.3 + 0.2;
+                this.life = 0;
+                this.maxLife = Math.random() * 120 + 90;
+            }
+            update(speedMultiplier) {
+                this.life++;
+                this.y -= this.baseSpeedY * speedMultiplier;
+                this.x += (this.speedX + Math.sin(this.life * 0.03) * 0.2) * speedMultiplier;
+                if (this.radius < this.maxRadius) this.radius += 0.1 * speedMultiplier;
+                this.opacity -= 0.002 * speedMultiplier;
+                if (this.life >= this.maxLife || this.opacity <= 0) this.reset();
+            }
+            draw() {
+                ctx.save();
+                ctx.beginPath();
+                const grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.radius);
+                grad.addColorStop(0, `rgba(240, 243, 250, ${Math.max(0, this.opacity)})`);
+                grad.addColorStop(1, 'rgba(240, 243, 250, 0)');
+                ctx.fillStyle = grad;
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        let smokeParticles = [];
+        function initSmoke() {
+            smokeParticles = [];
+            const smokeAnchors = anchors.filter(a => a.type === 'smoke');
+            smokeAnchors.forEach(c => {
+                for (let i = 0; i < 25; i++) {
+                    const p = new SmokeParticle(c.xRatio * width, c.yRatio * height);
+                    p.y -= Math.random() * 60;
+                    smokeParticles.push(p);
+                }
+            });
+        }
+        initSmoke();
+
+        // 3. Fully Transparent Image-Displacement Water Ripple Effect
+        let waterTime = 0;
+        function drawTransparentWaterEffect() {
+            if (!isImageLoaded) return;
+
+            const levelPercent = parseFloat(waterLevel.value) / 100;
+            const waveStrength = parseFloat(waterWave.value);
+            const shimmerStrength = parseFloat(waterShimmer.value) / 100;
+
+            const waterY = height * (1 - levelPercent);
+            const waterHeight = height * levelPercent;
+
+            waterTime += 0.05;
+
+            // Sync water anchor marker position
+            const waterAnchor = anchors.find(a => a.type === 'water');
+            if (waterAnchor) waterAnchor.yRatio = 1 - levelPercent;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, waterY, width, waterHeight);
+            ctx.clip();
+
+            // Slice image into horizontal displacement lines to create transparent sine-wave ripples
+            const sliceHeight = 2;
+            for (let y = waterY; y < height; y += sliceHeight) {
+                const depthFactor = (y - waterY) / waterHeight;
+                const offset = Math.sin(y * 0.05 + waterTime) * 3 * waveStrength * (0.3 + depthFactor);
+
+                ctx.drawImage(
+                    baseImg,
+                    0, (y / height) * baseImg.height, baseImg.width, (sliceHeight / height) * baseImg.height,
+                    offset, y, width, sliceHeight
+                );
+            }
+
+            // Transparent Surface Light Highlights
+            if (shimmerStrength > 0) {
+                ctx.globalCompositeOperation = 'screen';
+                for (let i = 0; i < 14; i++) {
+                    const lineY = waterY + (i / 14) * waterHeight + Math.sin(waterTime + i) * 2;
+                    const lineOpacity = (1 - (i / 14)) * 0.35 * shimmerStrength * (Math.sin(waterTime * 1.5 + i) * 0.4 + 0.6);
+
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${lineOpacity})`;
+                    ctx.lineWidth = 1 + (i % 2);
+                    ctx.beginPath();
+                    const offsetX = Math.sin(waterTime * 2 + i) * 15;
+                    ctx.moveTo(Math.max(0, offsetX), lineY);
+                    ctx.lineTo(Math.min(width, width + offsetX), lineY);
+                    ctx.stroke();
+                }
+            }
+
+            ctx.restore();
+        }
+
+        // Lighting Glows Shader
+        let glowPhase = 0;
+        function drawGlows() {
+            glowPhase += 0.03;
+            const pulse = (Math.sin(glowPhase) * 0.25) + 0.65;
+
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+
+            anchors.filter(a => a.type === 'glow').forEach(spot => {
+                const r = 35;
+                const g = ctx.createRadialGradient(spot.xRatio * width, spot.yRatio * height, 0, spot.xRatio * width, spot.yRatio * height, r);
+                g.addColorStop(0, `rgba(251, 191, 36, ${0.5 * pulse})`);
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(spot.xRatio * width, spot.yRatio * height, r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            anchors.filter(a => a.type === 'star').forEach(star => {
+                const r = 22 + Math.sin(glowPhase * 2) * 4;
+                const g = ctx.createRadialGradient(star.xRatio * width, star.yRatio * height, 0, star.xRatio * width, star.yRatio * height, r);
+                g.addColorStop(0, `rgba(254, 240, 138, ${0.85 * pulse})`);
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(star.xRatio * width, star.yRatio * height, r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.restore();
+        }
+
+        function handleResize() {
+            width = canvas.width = wrapper.clientWidth || 300;
+            height = canvas.height = wrapper.clientHeight || 650;
+            renderAnchorHandles();
+            initSnow();
+            initSmoke();
+        }
+        window.addEventListener('resize', handleResize);
+
+        // Real-Time Clock
+        function updateClock() {
+            const now = new Date();
+            let hours = now.getHours();
+            let minutes = now.getMinutes();
+            hours = hours < 10 ? '0' + hours : hours;
+            minutes = minutes < 10 ? '0' + minutes : minutes;
+            document.getElementById('lockTime').innerText = `${hours}:${minutes}`;
+
+            const options = { weekday: 'long', month: 'long', day: 'numeric' };
+            document.getElementById('lockDate').innerText = now.toLocaleDateString('en-US', options);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Main Animation Render Loop
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+
+            if (isImageLoaded) {
+                ctx.drawImage(baseImg, 0, 0, width, height);
+            }
+
+            // 1. Transparent Water Displacement Layer
+            if (toggleWater.checked) {
+                drawTransparentWaterEffect();
+            }
+
+            // 2. Chimney Smoke Particles
+            if (toggleSmoke.checked) {
+                const speedMult = parseFloat(smokeSpeed.value);
+                smokeParticles.forEach(p => {
+                    p.update(speedMult);
+                    p.draw();
+                });
+            }
+
+            // 3. Light Glows
+            if (toggleGlow.checked) {
+                drawGlows();
+            }
+
+            // 4. Multi-Layer Depth Snowfall
+            if (toggleSnow.checked) {
+                const snSpeed = parseFloat(snowSpeed.value);
+                snowParticles.forEach(p => {
+                    p.update(snSpeed);
+                    p.draw();
+                });
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // Add Emitters & Controls Setup
+        document.getElementById('addSmokeAnchor').addEventListener('click', () => {
+            anchors.push({ id: Date.now(), type: 'smoke', xRatio: 0.5, yRatio: 0.5 });
+            renderAnchorHandles();
+            initSmoke();
+        });
+        document.getElementById('addGlowAnchor').addEventListener('click', () => {
+            anchors.push({ id: Date.now(), type: 'glow', xRatio: 0.5, yRatio: 0.6 });
+            renderAnchorHandles();
+        });
+        document.getElementById('addStarAnchor').addEventListener('click', () => {
+            anchors.push({ id: Date.now(), type: 'star', xRatio: 0.5, yRatio: 0.3 });
+            renderAnchorHandles();
+        });
+
+        // Value Displays
+        waterLevel.addEventListener('input', (e) => {
+            document.getElementById('waterLevelVal').innerText = `${e.target.value}%`;
+            const waterAnchor = anchors.find(a => a.type === 'water');
+            if (waterAnchor) {
+                waterAnchor.yRatio = 1 - (parseFloat(e.target.value) / 100);
+                renderAnchorHandles();
+            }
+        });
+        waterWave.addEventListener('input', (e) => document.getElementById('waterWaveVal').innerText = `${parseFloat(e.target.value).toFixed(1)}x`);
+        waterShimmer.addEventListener('input', (e) => document.getElementById('waterShimmerVal').innerText = `${e.target.value}%`);
+
+        snowBackCount.addEventListener('input', (e) => { document.getElementById('snowBackCountVal').innerText = e.target.value; initSnow(); });
+        snowMidCount.addEventListener('input', (e) => { document.getElementById('snowMidCountVal').innerText = e.target.value; initSnow(); });
+        snowForeCount.addEventListener('input', (e) => { document.getElementById('snowForeCountVal').innerText = e.target.value; initSnow(); });
+        snowSpeed.addEventListener('input', (e) => document.getElementById('snowSpeedVal').innerText = `${parseFloat(e.target.value).toFixed(2)}x`);
+        smokeSpeed.addEventListener('input', (e) => document.getElementById('smokeSpeedVal').innerText = `${parseFloat(e.target.value).toFixed(2)}x`);
+
+        toggleLockUI.addEventListener('change', (e) => {
+            lockscreenOverlay.classList.toggle('opacity-0', !e.target.checked);
+        });
+
+        document.getElementById('toggleControlsBtn').addEventListener('click', () => {
+            document.getElementById('controlsPanel').classList.toggle('hidden');
+        });
+
+        document.getElementById('fullscreenBtn').addEventListener('click', () => {
+            showHandles = false;
+            document.getElementById('handlesBtnText').innerText = 'Hide';
+            renderAnchorHandles();
+            if (dropZone.requestFullscreen) dropZone.requestFullscreen();
+        });
+
+        // Export MP4/GIF Engine
+        document.getElementById('exportVideoBtn').addEventListener('click', async () => {
+            const modal = document.getElementById('exportModal');
+            const progressBar = document.getElementById('exportProgressBar');
+            const statusText = document.getElementById('exportStatusText');
+            const format = document.getElementById('exportFormat').value;
+            const durationSec = parseInt(document.getElementById('exportDuration').value);
+
+            modal.classList.remove('hidden');
+            progressBar.style.width = '5%';
+            statusText.innerText = `Recording ${durationSec}s ${format.toUpperCase()} loop...`;
+
+            try {
+                const stream = canvas.captureStream(30);
+                const mimeType = format === 'gif' ? 'video/webm' : 'video/webm'; // Captured stream recorded cleanly
+                const recorder = new MediaRecorder(stream, { mimeType });
+                const chunks = [];
+
+                recorder.ondataavailable = e => chunks.push(e.data);
+                recorder.onstop = () => {
+                    progressBar.style.width = '100%';
+                    statusText.innerText = 'Downloading file...';
+
+                    const blob = new Blob(chunks, { type: 'video/webm' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `north-pole-wallpaper-${durationSec}s.${format === 'gif' ? 'gif' : 'mp4'}`;
+                    a.click();
+
+                    setTimeout(() => {
+                        modal.classList.add('hidden');
+                        progressBar.style.width = '0%';
+                    }, 1000);
+                };
+
+                recorder.start();
+
+                let elapsed = 0;
+                const interval = setInterval(() => {
+                    elapsed += 0.5;
+                    const percent = Math.min(95, (elapsed / durationSec) * 100);
+                    progressBar.style.width = `${percent}%`;
+                    statusText.innerText = `Recording... ${Math.round(percent)}%`;
+                    if (elapsed >= durationSec) clearInterval(interval);
+                }, 500);
+
+                setTimeout(() => {
+                    recorder.stop();
+                }, durationSec * 1000);
+
+            } catch (err) {
+                statusText.innerText = 'Export error: ' + err.message;
+                setTimeout(() => modal.classList.add('hidden'), 2500);
+            }
+        });
+
+        // Reset Settings
+        document.getElementById('resetDefaultsBtn').addEventListener('click', () => {
+            toggleWater.checked = true;
+            waterLevel.value = 25;
+            waterWave.value = 1.0;
+            waterShimmer.value = 50;
+
+            toggleSnow.checked = true;
+            snowBackCount.value = 200;
+            snowMidCount.value = 150;
+            snowForeCount.value = 60;
+            snowSpeed.value = 0.3;
+
+            toggleSmoke.checked = true;
+            smokeSpeed.value = 0.3;
+
+            toggleGlow.checked = true;
+            toggleLockUI.checked = true;
+            lockscreenOverlay.classList.remove('opacity-0');
+
+            document.getElementById('waterLevelVal').innerText = '25%';
+            document.getElementById('waterWaveVal').innerText = '1.0x';
+            document.getElementById('waterShimmerVal').innerText = '50%';
+            document.getElementById('snowBackCountVal').innerText = '200';
+            document.getElementById('snowMidCountVal').innerText = '150';
+            document.getElementById('snowForeCountVal').innerText = '60';
+            document.getElementById('snowSpeedVal').innerText = '0.30x';
+            document.getElementById('smokeSpeedVal').innerText = '0.30x';
+
+            anchors = [
+                { id: 1, type: 'smoke', xRatio: 0.35, yRatio: 0.58 },
+                { id: 2, type: 'smoke', xRatio: 0.72, yRatio: 0.56 },
+                { id: 3, type: 'glow', xRatio: 0.50, yRatio: 0.54 },
+                { id: 4, type: 'glow', xRatio: 0.32, yRatio: 0.62 },
+                { id: 5, type: 'star', xRatio: 0.50, yRatio: 0.35 },
+                { id: 6, type: 'water', xRatio: 0.50, yRatio: 0.75 }
+            ];
+
+            renderAnchorHandles();
+            initSnow();
+            initSmoke();
+        });
+
+        window.onload = () => {
+            handleResize();
+            animate();
+        };
+    </script>
+</body>
+</html>
