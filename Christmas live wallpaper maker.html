@@ -1,0 +1,3149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>North Pole FX Live Wallpaper Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #030712;
+            color: #f3f4f6;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .glass-button {
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            transition: all 0.18s ease;
+        }
+        .glass-button:hover {
+            background: rgba(255, 255, 255, 0.18);
+            border-color: rgba(255, 255, 255, 0.32);
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.22);
+            border-radius: 3px;
+        }
+
+        /* Interactive Draggable Anchor Handles */
+        .anchor-handle {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 0 12px rgba(0, 0, 0, 0.75), inset 0 0 4px rgba(255, 255, 255, 0.5);
+            cursor: grab;
+            z-index: 35;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            color: #ffffff;
+            user-select: none;
+            touch-action: none;
+        }
+        .anchor-handle:hover {
+            transform: translate(-50%, -50%) scale(1.18);
+        }
+        .anchor-handle:active {
+            cursor: grabbing;
+            transform: translate(-50%, -50%) scale(1.3);
+        }
+        .anchor-selected {
+            box-shadow: 0 0 0 3px #ffffff, 0 0 18px rgba(255, 255, 255, 0.95) !important;
+            z-index: 40;
+        }
+
+        .anchor-smoke { background: rgba(56, 189, 248, 0.88); border-color: #38bdf8; }
+        .anchor-glow { background: rgba(251, 191, 36, 0.88); border-color: #fbbf24; }
+        .anchor-star { background: rgba(236, 72, 153, 0.88); border-color: #ec4899; }
+        .anchor-bulb { background: rgba(168, 85, 247, 0.92); border-color: #f3e8ff; width: 25px; height: 25px; }
+        .anchor-water {
+            background: rgba(14, 165, 233, 0.88);
+            border-color: #38bdf8;
+            border-radius: 6px;
+            width: 44px;
+            height: 18px;
+        }
+
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            width: 100%;
+            height: 28px;
+            border-radius: 8px;
+            cursor: pointer;
+            background: transparent;
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 8px;
+        }
+
+        /* Fullscreen / Preview Styling */
+        .preview-fullscreen {
+            position: fixed !important;
+            inset: 0 !important;
+            max-width: none !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            border: none !important;
+            background: #020617 !important;
+            z-index: 60 !important;
+        }
+        .preview-fullscreen #canvasWrapper {
+            max-width: 56.25vh;
+            height: 100vh;
+            margin: 0 auto;
+            border-radius: 0 !important;
+        }
+        .preview-fullscreen #phoneNotch {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between items-center p-2 sm:p-4 bg-slate-950">
+
+    <!-- Compact Mobile-First Header Navigation Bar (100% Inline SVGs) -->
+    <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-1.5 py-2 px-2.5 glass-panel rounded-2xl mb-3 z-20">
+        <div class="flex items-center gap-2">
+            <div class="p-1.5 bg-emerald-600/30 border border-emerald-500/40 rounded-xl text-emerald-400 flex items-center justify-center">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+                    <path d="M20 3v4"/><path d="M22 5h-4"/>
+                </svg>
+            </div>
+            <div>
+                <span class="font-bold text-xs sm:text-sm tracking-tight text-slate-100 block leading-none">North Pole FX</span>
+                <span class="text-[10px] text-slate-400 hidden sm:inline">Live Wallpaper Studio</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end">
+            <!-- Upload Custom Photo -->
+            <button type="button" id="uploadTriggerBtn" title="Upload Custom Photo" class="glass-button px-2 py-1.5 rounded-xl text-slate-200 hover:text-white flex items-center gap-1 text-[11px] font-medium">
+                <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                </svg>
+                <span>Upload</span>
+            </button>
+            <input type="file" id="imageInput" accept="image/*" class="hidden">
+
+            <!-- Restore Default Village -->
+            <button type="button" id="defaultSceneBtn" title="Restore Default North Pole Village" class="glass-button px-2 py-1.5 rounded-xl text-slate-200 hover:text-white items-center gap-1 text-[11px] font-medium hidden">
+                <svg class="w-3.5 h-3.5 text-teal-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+                </svg>
+                <span class="hidden sm:inline">Default</span>
+            </button>
+
+            <!-- Place Lights Mode Toggle -->
+            <button type="button" id="quickPlaceBulbsBtn" title="Tap anywhere on the screen to place fairy light points" class="glass-button px-2.5 py-1.5 rounded-xl text-purple-200 hover:text-white flex items-center gap-1 text-[11px] font-medium border-purple-500/40">
+                <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>
+                </svg>
+                <span>Place Lights</span>
+            </button>
+
+            <!-- Toggle Draggable Anchors -->
+            <button type="button" id="toggleHandlesBtn" title="Show or Hide Draggable Anchors" class="glass-button px-2 py-1.5 rounded-xl text-slate-200 hover:text-white flex items-center gap-1 text-[11px] font-medium">
+                <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/>
+                </svg>
+                <span id="handlesBtnText">Anchors</span>
+            </button>
+
+            <!-- Save / Export MP4 -->
+            <button type="button" id="exportVideoBtn" title="Export Phone-Compatible H.264 MP4 or GIF" class="glass-button px-2.5 py-1.5 rounded-xl text-slate-100 hover:text-white flex items-center gap-1 text-[11px] font-semibold bg-blue-600/40 border-blue-400/50">
+                <svg class="w-3.5 h-3.5 text-blue-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+                </svg>
+                <span>Save MP4</span>
+            </button>
+
+            <!-- Toggle Controls Drawer -->
+            <button type="button" id="toggleControlsBtn" title="Show or Hide FX Controls" class="glass-button p-1.5 rounded-xl text-slate-200 hover:text-white flex items-center justify-center">
+                <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/>
+                </svg>
+            </button>
+
+            <!-- Fullscreen Preview -->
+            <button type="button" id="fullscreenBtn" title="Fullscreen Lockscreen Preview" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 text-white px-2.5 py-1.5 rounded-xl flex items-center gap-1 text-[11px] font-semibold shadow-md transition">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+                </svg>
+                <span>Preview</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="w-full max-w-5xl flex flex-col md:flex-row items-center md:items-start justify-center gap-4 relative flex-1">
+        
+        <!-- Phone Screen Simulator & Drag-and-Drop Zone -->
+        <div id="dropZone" class="relative w-full max-w-[340px] sm:max-w-[375px] aspect-[9/19.5] rounded-[2.2rem] p-2.5 glass-panel shadow-2xl border border-slate-700/60 flex flex-col items-center justify-center overflow-hidden transition-all">
+            
+            <!-- Dynamic Island / Notch -->
+            <div id="phoneNotch" class="absolute top-4 w-24 h-3.5 bg-slate-950/95 rounded-full z-30 border border-slate-800 pointer-events-none"></div>
+
+            <!-- Floating Exit Preview Button -->
+            <button type="button" id="exitPreviewBtn" class="hidden fixed top-5 right-5 z-70 glass-panel px-4 py-2 rounded-full text-xs font-semibold text-white items-center gap-1.5 shadow-xl border border-white/25 hover:bg-slate-800 transition">
+                <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/>
+                </svg>
+                <span>Exit Preview</span>
+            </button>
+
+            <!-- Drag & Drop Visual Highlight Overlay -->
+            <div id="dropOverlay" class="absolute inset-2.5 rounded-[1.8rem] bg-emerald-950/85 backdrop-blur-md border-2 border-dashed border-emerald-400 z-40 hidden flex-col items-center justify-center text-center p-6 pointer-events-none">
+                <div class="p-3 bg-emerald-500/20 rounded-2xl text-emerald-300 mb-2">
+                    <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                    </svg>
+                </div>
+                <p class="font-bold text-sm text-emerald-100">Drop Photo to Set Wallpaper</p>
+                <p class="text-[11px] text-emerald-300/80 mt-1">Supports PNG, JPG, WEBP</p>
+            </div>
+
+            <!-- Interactive Live Canvas Container -->
+            <div id="canvasWrapper" class="relative w-full h-full rounded-[1.8rem] overflow-hidden bg-slate-900 cursor-crosshair select-none">
+                <canvas id="animCanvas" class="w-full h-full object-cover block pointer-events-auto"></canvas>
+                
+                <!-- On-Canvas Cue Banner when Place Lights Mode is Active -->
+                <div id="placeBulbBanner" class="hidden absolute top-11 left-1/2 -translate-x-1/2 z-40 px-3 py-1 rounded-full bg-purple-600/95 backdrop-blur-md border border-purple-200/70 text-[11px] font-semibold text-white shadow-lg pointer-events-none items-center gap-1.5 whitespace-nowrap">
+                    <span class="w-2 h-2 rounded-full bg-amber-300 animate-ping"></span>
+                    <span>Tap anywhere to place light</span>
+                </div>
+
+                <!-- SVG Guide Overlay for Connecting Wire Preview when Anchors are Visible -->
+                <svg id="guideSvg" class="absolute inset-0 w-full h-full pointer-events-none z-25"></svg>
+                
+                <!-- Interactive Anchor Handles -->
+                <div id="anchorContainer" class="absolute inset-0 pointer-events-none z-30"></div>
+
+                <!-- Lockscreen UI Overlay -->
+                <div id="lockscreenOverlay" class="absolute inset-0 pointer-events-none flex flex-col justify-between p-5 pt-10 z-20 text-white transition-opacity duration-300">
+                    <div class="flex flex-col items-center mt-2 pointer-events-none">
+                        <svg class="w-3.5 h-3.5 text-white/75 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                        </svg>
+                        <span id="lockTime" class="text-5xl font-light tracking-tight drop-shadow-md">12:45</span>
+                        <span id="lockDate" class="text-xs font-medium text-white/85 tracking-wide mt-1 drop-shadow">Friday, November 27</span>
+                    </div>
+                    <div class="flex justify-between items-end w-full px-1 mb-1 pointer-events-none">
+                        <div class="w-9 h-9 rounded-full bg-slate-900/40 backdrop-blur-md border border-white/20 flex items-center justify-center">
+                            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" x2="18" y1="6" y2="6"/><line x1="12" x2="12" y1="12" y2="12"/>
+                            </svg>
+                        </div>
+                        <div class="w-9 h-9 rounded-full bg-slate-900/40 backdrop-blur-md border border-white/20 flex items-center justify-center">
+                            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FX Settings Panel -->
+        <div id="controlsPanel" class="w-full md:w-96 max-h-[82vh] overflow-y-auto glass-panel rounded-2xl p-3 flex flex-col gap-2.5 border border-slate-700/50">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-800">
+                <h2 class="font-bold text-xs uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/>
+                    </svg>
+                    <span>FX Studio Controls</span>
+                </h2>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="deleteSelectedAnchorBtn" class="hidden text-[11px] bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-lg items-center gap-1 transition">
+                        <span>Remove Selected</span>
+                    </button>
+                    <button type="button" id="resetDefaultsBtn" class="text-[11px] text-slate-400 hover:text-slate-200 underline">Reset All</button>
+                </div>
+            </div>
+
+            <!-- 1. UNIVERSAL PHONE H.264 MP4 & ANIMATED GIF EXPORT -->
+            <details class="group rounded-xl bg-slate-900/80 border border-blue-500/40 p-2.5" open>
+                <summary class="flex items-center justify-between cursor-pointer font-semibold text-xs text-slate-100">
+                    <span class="flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+                        </svg>
+                        <span>Universal Phone MP4 / GIF Export</span>
+                    </span>
+                    <svg class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </summary>
+                <div class="space-y-2.5 pt-2 text-xs">
+                    <div class="space-y-1">
+                        <label class="text-[10px] text-slate-400 block">Export Format</label>
+                        <select id="exportFormat" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-1.5 text-slate-200 focus:outline-none focus:border-blue-400">
+                            <option value="mp4" selected>Universal Baseline H.264 MP4 (.mp4 — iPhone, Android, WhatsApp)</option>
+                            <option value="gif">Universal Animated GIF (.gif — Instant Loop)</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="space-y-1">
+                            <label class="text-[10px] text-slate-400 block">Loop Duration</label>
+                            <select id="exportDuration" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-1.5 text-slate-200">
+                                <option value="3" selected>3 Seconds</option>
+                                <option value="5">5 Seconds</option>
+                                <option value="10">10 Seconds</option>
+                                <option value="15">15 Seconds</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] text-slate-400 block">Resolution</label>
+                            <select id="exportQuality" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-1.5 text-slate-200">
+                                <option value="standard" selected>Phone Standard (360×780)</option>
+                                <option value="high">Phone HD (540×1170)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="button" id="panelExportBtn" class="w-full py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 border border-blue-400/50 rounded-lg text-xs font-semibold text-white shadow-md transition">
+                        Export Phone-Ready MP4 / GIF
+                    </button>
+                    <p class="text-[10px] text-slate-400 leading-tight">
+                        Builds a true ISO-BMFF Baseline H.264 MP4 container (<code class="text-blue-300">avc1</code>) with fixed 30fps timestamps so it sends and plays cleanly on every phone.
+                    </p>
+                </div>
+            </details>
+
+            <!-- 2. FAIRY LIGHTS — PURE RADIANT LIGHT ONLY (NO VISIBLE BULBS) -->
+            <details class="group rounded-xl bg-slate-900/75 border border-purple-500/35 p-2.5" open>
+                <summary class="flex items-center justify-between cursor-pointer font-semibold text-xs text-slate-100">
+                    <span class="flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+                        </svg>
+                        <span>Fairy Lights (Pure Radiant Glow)</span>
+                    </span>
+                    <svg class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </summary>
+                <div class="space-y-2.5 pt-2.5 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-200">Enable Fairy Lights</span>
+                        <input type="checkbox" id="toggleFairyLights" checked class="w-3.5 h-3.5 accent-purple-500 rounded cursor-pointer">
+                    </div>
+
+                    <!-- Click Canvas to Place Light Toggle -->
+                    <label for="clickPlaceBulbMode" class="flex items-center justify-between p-2 rounded-lg bg-purple-950/45 border border-purple-500/35 cursor-pointer hover:bg-purple-900/45 transition">
+                        <span class="text-purple-200 font-medium">Click / Tap Canvas to Place Light</span>
+                        <input type="checkbox" id="clickPlaceBulbMode" class="w-4 h-4 accent-purple-500 rounded cursor-pointer">
+                    </label>
+
+                    <!-- Color Mode Selector -->
+                    <div class="space-y-1">
+                        <label class="text-[10px] text-slate-400 block">Light Color Palette</label>
+                        <select id="fairyColorMode" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-1.5 text-slate-200 focus:outline-none focus:border-purple-400">
+                            <option value="multicolor" selected>Multicolor (Festive Classic)</option>
+                            <option value="blueWhite">Blue &amp; White (Arctic Ice)</option>
+                            <option value="warmWhite">Warm White (Cozy Candlelight)</option>
+                            <option value="coolWhite">Cool White (Crisp Frost)</option>
+                            <option value="twoColors">Choice of Two Colors</option>
+                            <option value="multiCustom">Choice of Multi-Colors (4 Custom)</option>
+                        </select>
+                    </div>
+
+                    <!-- Custom Two Colors Picker Row -->
+                    <div id="twoColorPickerGroup" class="hidden grid grid-cols-2 gap-2 p-2 rounded-lg bg-slate-950/70 border border-slate-800">
+                        <div>
+                            <label class="text-[10px] text-slate-400 block mb-1">Color 1</label>
+                            <input type="color" id="fairyCustomColor1" value="#ff2a6d">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-400 block mb-1">Color 2</label>
+                            <input type="color" id="fairyCustomColor2" value="#05d9e8">
+                        </div>
+                    </div>
+
+                    <!-- Custom Multi-Colors (4) Picker Row -->
+                    <div id="multiColorPickerGroup" class="hidden grid grid-cols-4 gap-1.5 p-2 rounded-lg bg-slate-950/70 border border-slate-800">
+                        <div>
+                            <label class="text-[9px] text-slate-400 block mb-1 text-center">Light 1</label>
+                            <input type="color" id="fairyMulti1" value="#ff3b30">
+                        </div>
+                        <div>
+                            <label class="text-[9px] text-slate-400 block mb-1 text-center">Light 2</label>
+                            <input type="color" id="fairyMulti2" value="#34c759">
+                        </div>
+                        <div>
+                            <label class="text-[9px] text-slate-400 block mb-1 text-center">Light 3</label>
+                            <input type="color" id="fairyMulti3" value="#ffcc00">
+                        </div>
+                        <div>
+                            <label class="text-[9px] text-slate-400 block mb-1 text-center">Light 4</label>
+                            <input type="color" id="fairyMulti4" value="#af52de">
+                        </div>
+                    </div>
+
+                    <!-- Connecting Wire vs Wire-Free Floating Lights -->
+                    <div class="space-y-1">
+                        <label class="text-[10px] text-slate-400 block">Wire Option (Pure Light Glow Only)</label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" id="wireVisibleBtn" class="py-1.5 px-2 rounded-lg text-[11px] font-medium border border-purple-400 bg-purple-500/25 text-white flex items-center justify-center gap-1 transition">
+                                <span>Connecting Wire</span>
+                            </button>
+                            <button type="button" id="wireInvisibleBtn" class="py-1.5 px-2 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-950/60 text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1 transition">
+                                <span>Wire-Free / Floating</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Twinkle Pattern -->
+                    <div class="space-y-1">
+                        <label class="text-[10px] text-slate-400 block">Twinkle Pattern</label>
+                        <select id="fairyPattern" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-1.5 text-slate-200">
+                            <option value="twinkle" selected>Gentle Breathe</option>
+                            <option value="sparkle">Classic Sparkle</option>
+                            <option value="wave">Wave Chase</option>
+                            <option value="steady">Steady Glow</option>
+                        </select>
+                    </div>
+
+                    <!-- Twinkle Speed -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Twinkle Speed</span>
+                            <span id="fairySpeedVal">1.0x</span>
+                        </div>
+                        <input type="range" id="fairySpeed" min="0.2" max="3.0" step="0.1" value="1.0" class="w-full accent-purple-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <!-- Light Size (3x Large Default) -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Light Halo Size (3x Large Default)</span>
+                            <span id="fairySizeVal">1.0x</span>
+                        </div>
+                        <input type="range" id="fairySize" min="0.5" max="2.0" step="0.1" value="1.0" class="w-full accent-purple-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <!-- Glow Intensity -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Glow Intensity</span>
+                            <span id="fairyGlowVal">100%</span>
+                        </div>
+                        <input type="range" id="fairyGlow" min="30" max="160" step="5" value="100" class="w-full accent-purple-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <!-- Wire Gravity Sag -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Wire Gravity Sag</span>
+                            <span id="fairySagVal">22px</span>
+                        </div>
+                        <input type="range" id="fairySag" min="0" max="80" value="22" class="w-full accent-purple-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <!-- Add / Clear Single Light Points -->
+                    <div class="flex gap-1.5 pt-1">
+                        <button type="button" id="addFairyBulbBtn" class="flex-1 py-1.5 glass-button text-[11px] rounded-lg text-purple-200 font-semibold flex items-center justify-center gap-1 border-purple-500/40 bg-purple-500/20">
+                            <span>+ Add Light</span>
+                        </button>
+                        <button type="button" id="clearFairyBulbsBtn" title="Remove All Light Points" class="px-3 py-1.5 glass-button text-[11px] rounded-lg text-slate-300 hover:text-rose-300 flex items-center justify-center">
+                            <span>Clear</span>
+                        </button>
+                    </div>
+                    <p class="text-[10px] text-slate-400 leading-tight">
+                        Drag numbered anchors to move lights individually. Double-click or right-click an anchor to delete it.
+                    </p>
+                </div>
+            </details>
+
+            <!-- 3. AURORA BOREALIS -->
+            <details class="group rounded-xl bg-slate-900/65 border border-slate-800 p-2.5">
+                <summary class="flex items-center justify-between cursor-pointer font-medium text-xs text-slate-200">
+                    <span>Aurora Borealis</span>
+                    <svg class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </summary>
+                <div class="space-y-2.5 pt-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span>Enable Northern Lights</span>
+                        <input type="checkbox" id="toggleAurora" checked class="w-3.5 h-3.5 accent-emerald-400 rounded cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Ribbon Intensity</span>
+                            <span id="auroraIntensityVal">60%</span>
+                        </div>
+                        <input type="range" id="auroraIntensity" min="10" max="100" value="60" class="w-full accent-emerald-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+            </details>
+
+            <!-- 4. WATER RIPPLE & SHIMMER -->
+            <details class="group rounded-xl bg-slate-900/65 border border-slate-800 p-2.5">
+                <summary class="flex items-center justify-between cursor-pointer font-medium text-xs text-slate-200">
+                    <span>Transparent Water Ripple &amp; Shimmer</span>
+                    <svg class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </summary>
+                <div class="space-y-2.5 pt-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span>Enable Water Ripple</span>
+                        <input type="checkbox" id="toggleWater" checked class="w-3.5 h-3.5 accent-cyan-500 rounded cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Water Level Height</span>
+                            <span id="waterLevelVal">22%</span>
+                        </div>
+                        <input type="range" id="waterLevel" min="5" max="75" value="22" class="w-full accent-cyan-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Wave Amplitude</span>
+                            <span id="waterWaveVal">1.0x</span>
+                        </div>
+                        <input type="range" id="waterWave" min="0.2" max="3.0" step="0.1" value="1.0" class="w-full accent-cyan-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Surface Shimmer</span>
+                            <span id="waterShimmerVal">55%</span>
+                        </div>
+                        <input type="range" id="waterShimmer" min="0" max="100" value="55" class="w-full accent-cyan-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+            </details>
+
+            <!-- 5. MULTI-LAYER DEPTH SNOWFALL -->
+            <details class="group rounded-xl bg-slate-900/65 border border-slate-800 p-2.5">
+                <summary class="flex items-center justify-between cursor-pointer font-medium text-xs text-slate-200">
+                    <span>Multi-Layer Depth Snowfall</span>
+                    <svg class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </summary>
+                <div class="space-y-2.5 pt-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span>Enable Snowfall</span>
+                        <input type="checkbox" id="toggleSnow" checked class="w-3.5 h-3.5 accent-blue-400 rounded cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Background Micro-Flakes</span>
+                            <span id="snowBackCountVal">180</span>
+                        </div>
+                        <input type="range" id="snowBackCount" min="0" max="400" value="180" class="w-full accent-blue-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Midground Flakes</span>
+                            <span id="snowMidCountVal">130</span>
+                        </div>
+                        <input type="range" id="snowMidCount" min="0" max="300" value="130" class="w-full accent-blue-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Foreground Bokeh Flakes</span>
+                            <span id="snowForeCountVal">45</span>
+                        </div>
+                        <input type="range" id="snowForeCount" min="0" max="150" value="45" class="w-full accent-blue-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Fall Speed</span>
+                            <span id="snowSpeedVal">0.35x</span>
+                        </div>
+                        <input type="range" id="snowSpeed" min="0.05" max="1.5" step="0.05" value="0.35" class="w-full accent-blue-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+            </details>
+
+            <!-- 6. CHIMNEY SMOKE EMITTERS -->
+            <details class="group rounded-xl bg-slate-900/65 border border-slate-800 p-2.5">
+                <summary class="flex items-center justify-between cursor-pointer font-medium text-xs text-slate-200">
+                    <span>Chimney Smoke Emitters</span>
+                    <svg class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </summary>
+                <div class="space-y-2.5 pt-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span>Enable Chimney Smoke</span>
+                        <input type="checkbox" id="toggleSmoke" checked class="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Rise Speed</span>
+                            <span id="smokeSpeedVal">0.35x</span>
+                        </div>
+                        <input type="range" id="smokeSpeed" min="0.05" max="1.2" step="0.05" value="0.35" class="w-full accent-emerald-500 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <button type="button" id="addSmokeAnchor" class="w-full py-1.5 glass-button text-[11px] rounded-lg text-cyan-300 font-medium">
+                        + Add Smoke
+                    </button>
+                </div>
+            </details>
+
+            <!-- 7. WINDOW GLOWS & STAR SHIMMERS -->
+            <details class="group rounded-xl bg-slate-900/65 border border-slate-800 p-2.5">
+                <summary class="flex items-center justify-between cursor-pointer font-medium text-xs text-slate-200">
+                    <span>Window Glows &amp; Star Shimmers</span>
+                    <svg class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </summary>
+                <div class="space-y-2.5 pt-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span>Enable Window &amp; Star Light</span>
+                        <input type="checkbox" id="toggleGlow" checked class="w-3.5 h-3.5 accent-amber-400 rounded cursor-pointer">
+                    </div>
+                    <div class="flex justify-between gap-1.5 pt-1">
+                        <button type="button" id="addGlowAnchor" class="w-full py-1.5 glass-button text-[11px] rounded-lg text-amber-300 font-medium">
+                            + Window Light
+                        </button>
+                        <button type="button" id="addStarAnchor" class="w-full py-1.5 glass-button text-[11px] rounded-lg text-pink-300 font-medium">
+                            + Star
+                        </button>
+                    </div>
+                </div>
+            </details>
+
+            <!-- 8. PARALLAX & LOCK SCREEN UI TOGGLES -->
+            <div class="flex flex-col gap-2 p-2.5 rounded-xl bg-slate-900/65 border border-slate-800 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="font-medium text-slate-200">Subtle 2.5D Camera Parallax</span>
+                    <input type="checkbox" id="toggleParallax" checked class="w-3.5 h-3.5 accent-indigo-400 rounded cursor-pointer">
+                </div>
+                <div class="flex items-center justify-between pt-1.5 border-t border-slate-800/80">
+                    <span class="font-medium text-slate-200">Lock Screen UI Overlay</span>
+                    <input type="checkbox" id="toggleLockUI" checked class="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer">
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Export Progress & Direct Save / Share Overlay -->
+    <div id="exportModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center z-50">
+        <div class="glass-panel p-6 rounded-3xl max-w-sm w-full mx-4 flex flex-col items-center text-center space-y-4 border border-slate-700 shadow-2xl">
+            <div class="p-3 bg-blue-500/20 border border-blue-400/30 rounded-2xl text-blue-400 animate-pulse">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/>
+                </svg>
+            </div>
+            <div>
+                <h3 id="exportModalTitle" class="font-bold text-base text-slate-100">Building Phone H.264 MP4</h3>
+                <p id="exportSubtitleText" class="text-xs text-slate-400 mt-1">Encoding baseline avc1 video frames...</p>
+            </div>
+            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                <div id="exportProgressBar" class="bg-gradient-to-r from-blue-500 to-emerald-400 h-full w-0 transition-all duration-150"></div>
+            </div>
+            <span id="exportStatusText" class="text-xs text-slate-300 font-mono">Initializing encoder...</span>
+
+            <!-- Direct Download & Native Mobile Share Actions -->
+            <div id="exportFallbackBox" class="hidden w-full pt-2 border-t border-slate-800 flex-col items-center gap-2">
+                <a id="exportFallbackLink" href="#" download="north-pole-wallpaper.mp4" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-md transition block">
+                    Save / Download File
+                </a>
+                <button type="button" id="shareExportBtn" class="hidden w-full py-2 px-4 rounded-xl bg-blue-600/80 hover:bg-blue-500 text-white text-xs font-semibold shadow-md transition items-center justify-center gap-1.5">
+                    <span>Share to WhatsApp / Messages</span>
+                </button>
+                <button type="button" id="closeExportModalBtn" class="text-[11px] text-slate-400 hover:text-slate-200 underline pt-1">
+                    Close
+                </button>
+            </div>
+
+            <!-- Cancel Export Button -->
+            <button type="button" id="cancelExportBtn" class="px-4 py-1.5 rounded-xl glass-button text-xs text-rose-300 hover:text-rose-200 border-rose-500/30">
+                Cancel Export
+            </button>
+        </div>
+    </div>
+
+    <script>
+        (function runNorthPoleFXStudio() {
+            const canvas = document.getElementById('animCanvas');
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const wrapper = document.getElementById('canvasWrapper');
+            const anchorContainer = document.getElementById('anchorContainer');
+            const guideSvg = document.getElementById('guideSvg');
+            const dropZone = document.getElementById('dropZone');
+            const dropOverlay = document.getElementById('dropOverlay');
+
+            // Synchronous Offscreen Scene Buffer (Guarantees immediate frame-1 rendering on mobile WebViews)
+            const offscreenSceneCanvas = document.createElement('canvas');
+            offscreenSceneCanvas.width = 1080;
+            offscreenSceneCanvas.height = 1920;
+            const sceneCtx = offscreenSceneCanvas.getContext('2d');
+
+            let width = canvas.width = wrapper.clientWidth || 340;
+            let height = canvas.height = wrapper.clientHeight || 730;
+
+            let showHandles = true;
+            let prevShowHandles = true;
+            let selectedAnchorId = null;
+            let isExporting = false;
+            let exportCancelled = false;
+            let lastExportBlobUrl = null;
+            let lastExportBlob = null;
+            let lastExportFilename = 'north-pole-wallpaper.mp4';
+
+            // Pointer state for 2.5D camera parallax
+            let pointerNormX = 0;
+            let pointerNormY = 0;
+            let currentOffsetX = 0;
+            let currentOffsetY = 0;
+
+            const defaultAnchors = () => [
+                { id: 1, type: 'smoke', xRatio: 0.31, yRatio: 0.56 },
+                { id: 2, type: 'smoke', xRatio: 0.76, yRatio: 0.54 },
+                { id: 3, type: 'glow', xRatio: 0.50, yRatio: 0.67 },
+                { id: 4, type: 'glow', xRatio: 0.28, yRatio: 0.61 },
+                { id: 5, type: 'star', xRatio: 0.50, yRatio: 0.14 },
+                { id: 6, type: 'water', xRatio: 0.50, yRatio: 0.78 },
+                { id: 201, type: 'bulb', xRatio: 0.20, yRatio: 0.57 },
+                { id: 202, type: 'bulb', xRatio: 0.32, yRatio: 0.59 },
+                { id: 203, type: 'bulb', xRatio: 0.44, yRatio: 0.62 },
+                { id: 204, type: 'bulb', xRatio: 0.56, yRatio: 0.62 },
+                { id: 205, type: 'bulb', xRatio: 0.68, yRatio: 0.59 },
+                { id: 206, type: 'bulb', xRatio: 0.80, yRatio: 0.56 }
+            ];
+
+            let anchors = defaultAnchors();
+            let fairyWireVisible = true;
+
+            // ==========================================
+            // SYNCHRONOUS NORTH POLE WINTER VILLAGE SCENE
+            // ==========================================
+            function renderDefaultSceneToOffscreen() {
+                offscreenSceneCanvas.width = 1080;
+                offscreenSceneCanvas.height = 1920;
+
+                // Deep Arctic Night Sky
+                const skyGrad = sceneCtx.createLinearGradient(0, 0, 0, 1200);
+                skyGrad.addColorStop(0, '#020617');
+                skyGrad.addColorStop(0.45, '#09152b');
+                skyGrad.addColorStop(0.85, '#162847');
+                skyGrad.addColorStop(1, '#1e3a5f');
+                sceneCtx.fillStyle = skyGrad;
+                sceneCtx.fillRect(0, 0, 1080, 1920);
+
+                // Crisp Stars
+                for (let i = 0; i < 240; i++) {
+                    const x = Math.random() * 1080;
+                    const y = Math.random() * 880;
+                    const r = Math.random() * 1.7 + 0.4;
+                    sceneCtx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.7 + 0.3})`;
+                    sceneCtx.beginPath();
+                    sceneCtx.arc(x, y, r, 0, Math.PI * 2);
+                    sceneCtx.fill();
+                }
+
+                // Soft Crescent Moon
+                sceneCtx.save();
+                sceneCtx.fillStyle = '#fef9c3';
+                sceneCtx.shadowColor = '#fef08a';
+                sceneCtx.shadowBlur = 35;
+                sceneCtx.beginPath();
+                sceneCtx.arc(820, 260, 42, 0, Math.PI * 2);
+                sceneCtx.fill();
+                sceneCtx.restore();
+
+                // Distant Snowy Mountains
+                sceneCtx.fillStyle = '#17253d';
+                sceneCtx.beginPath();
+                sceneCtx.moveTo(0, 960);
+                sceneCtx.lineTo(220, 660);
+                sceneCtx.lineTo(480, 860);
+                sceneCtx.lineTo(760, 610);
+                sceneCtx.lineTo(1080, 840);
+                sceneCtx.lineTo(1080, 1550);
+                sceneCtx.lineTo(0, 1550);
+                sceneCtx.fill();
+
+                // Snow-capped Mountain Highlights
+                sceneCtx.fillStyle = '#334c75';
+                sceneCtx.beginPath();
+                sceneCtx.moveTo(220, 660);
+                sceneCtx.lineTo(310, 750);
+                sceneCtx.lineTo(240, 770);
+                sceneCtx.lineTo(180, 740);
+                sceneCtx.fill();
+
+                sceneCtx.beginPath();
+                sceneCtx.moveTo(760, 610);
+                sceneCtx.lineTo(870, 710);
+                sceneCtx.lineTo(790, 735);
+                sceneCtx.lineTo(710, 695);
+                sceneCtx.fill();
+
+                // Rolling Snow Hills
+                const snowGrad = sceneCtx.createLinearGradient(0, 920, 0, 1520);
+                snowGrad.addColorStop(0, '#e2e8f0');
+                snowGrad.addColorStop(0.55, '#cbd5e1');
+                snowGrad.addColorStop(1, '#94a3b8');
+                sceneCtx.fillStyle = snowGrad;
+                sceneCtx.beginPath();
+                sceneCtx.moveTo(0, 990);
+                sceneCtx.bezierCurveTo(360, 930, 720, 1040, 1080, 970);
+                sceneCtx.lineTo(1080, 1500);
+                sceneCtx.lineTo(0, 1500);
+                sceneCtx.fill();
+
+                // Pine Trees Helper
+                const drawPineTree = (x, y, scale) => {
+                    sceneCtx.save();
+                    sceneCtx.translate(x, y);
+                    sceneCtx.scale(scale, scale);
+                    for (let tier = 0; tier < 3; tier++) {
+                        const topY = -120 + tier * 35;
+                        const botY = -55 + tier * 40;
+                        const w = 36 + tier * 14;
+                        sceneCtx.fillStyle = '#0f2922';
+                        sceneCtx.beginPath();
+                        sceneCtx.moveTo(0, topY);
+                        sceneCtx.lineTo(-w, botY);
+                        sceneCtx.lineTo(w, botY);
+                        sceneCtx.fill();
+
+                        sceneCtx.fillStyle = '#e2e8f0';
+                        sceneCtx.beginPath();
+                        sceneCtx.moveTo(0, topY);
+                        sceneCtx.lineTo(-w * 0.65, topY + 22);
+                        sceneCtx.lineTo(0, topY + 16);
+                        sceneCtx.lineTo(w * 0.65, topY + 22);
+                        sceneCtx.fill();
+                    }
+                    sceneCtx.restore();
+                };
+
+                drawPineTree(120, 1060, 1.15);
+                drawPineTree(940, 1040, 1.25);
+                drawPineTree(560, 1010, 0.9);
+                drawPineTree(85, 1340, 1.45);
+                drawPineTree(995, 1360, 1.4);
+
+                // Warm Glowing Cabins Helper
+                const drawCabin = (x, y, scale) => {
+                    sceneCtx.save();
+                    sceneCtx.translate(x, y);
+                    sceneCtx.scale(scale, scale);
+
+                    // Timber Walls
+                    sceneCtx.fillStyle = '#3b1706';
+                    sceneCtx.fillRect(-75, -65, 150, 95);
+
+                    // Warm Glowing Windows
+                    sceneCtx.fillStyle = '#fbbf24';
+                    sceneCtx.shadowColor = '#f59e0b';
+                    sceneCtx.shadowBlur = 22;
+                    sceneCtx.fillRect(-48, -38, 32, 32);
+                    sceneCtx.fillRect(16, -38, 32, 32);
+                    sceneCtx.shadowBlur = 0;
+
+                    // Window Panes
+                    sceneCtx.strokeStyle = '#451a03';
+                    sceneCtx.lineWidth = 3;
+                    sceneCtx.strokeRect(-48, -38, 32, 32);
+                    sceneCtx.strokeRect(16, -38, 32, 32);
+
+                    // Roof Structure
+                    sceneCtx.fillStyle = '#1e293b';
+                    sceneCtx.beginPath();
+                    sceneCtx.moveTo(-92, -65);
+                    sceneCtx.lineTo(0, -130);
+                    sceneCtx.lineTo(92, -65);
+                    sceneCtx.fill();
+
+                    // Thick Roof Snow Cap
+                    sceneCtx.fillStyle = '#f8fafc';
+                    sceneCtx.beginPath();
+                    sceneCtx.moveTo(-96, -60);
+                    sceneCtx.lineTo(0, -136);
+                    sceneCtx.lineTo(96, -60);
+                    sceneCtx.lineTo(84, -48);
+                    sceneCtx.lineTo(0, -118);
+                    sceneCtx.lineTo(-84, -48);
+                    sceneCtx.fill();
+
+                    // Stone Chimney
+                    sceneCtx.fillStyle = '#334155';
+                    sceneCtx.fillRect(38, -118, 22, 48);
+                    sceneCtx.restore();
+                };
+
+                drawCabin(300, 1180, 1.05);
+                drawCabin(780, 1140, 1.15);
+                drawCabin(540, 1340, 1.45);
+
+                // Reflective Frozen Lake at Bottom
+                const lakeGrad = sceneCtx.createLinearGradient(0, 1495, 0, 1920);
+                lakeGrad.addColorStop(0, '#0f2942');
+                lakeGrad.addColorStop(0.4, '#08182b');
+                lakeGrad.addColorStop(1, '#030914');
+                sceneCtx.fillStyle = lakeGrad;
+                sceneCtx.fillRect(0, 1495, 1080, 425);
+
+                // Reflected Warm Cabin & Moon Glints in Lake
+                sceneCtx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+                sceneCtx.fillRect(490, 1520, 90, 180);
+                sceneCtx.fillStyle = 'rgba(254, 249, 195, 0.22)';
+                sceneCtx.fillRect(790, 1510, 60, 260);
+            }
+
+            // Paint default scene synchronously right away
+            renderDefaultSceneToOffscreen();
+
+            // ==========================================
+            // IMAGE UPLOAD & DRAG-AND-DROP HANDLERS
+            // ==========================================
+            const imageInput = document.getElementById('imageInput');
+            const defaultSceneBtn = document.getElementById('defaultSceneBtn');
+
+            document.getElementById('uploadTriggerBtn').addEventListener('click', () => {
+                imageInput.click();
+            });
+
+            function handleFileSelect(file) {
+                if (file && file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            offscreenSceneCanvas.width = img.naturalWidth || 1080;
+                            offscreenSceneCanvas.height = img.naturalHeight || 1920;
+                            sceneCtx.clearRect(0, 0, offscreenSceneCanvas.width, offscreenSceneCanvas.height);
+                            sceneCtx.drawImage(img, 0, 0, offscreenSceneCanvas.width, offscreenSceneCanvas.height);
+                            defaultSceneBtn.classList.remove('hidden');
+                            defaultSceneBtn.classList.add('flex');
+                        };
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            }
+
+            imageInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                    handleFileSelect(e.target.files[0]);
+                }
+            });
+
+            defaultSceneBtn.addEventListener('click', () => {
+                renderDefaultSceneToOffscreen();
+                defaultSceneBtn.classList.add('hidden');
+                defaultSceneBtn.classList.remove('flex');
+            });
+
+            ['dragenter', 'dragover'].forEach(evtName => {
+                dropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropOverlay.classList.remove('hidden');
+                    dropOverlay.classList.add('flex');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(evtName => {
+                dropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropOverlay.classList.add('hidden');
+                    dropOverlay.classList.remove('flex');
+                });
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const files = e.dataTransfer && e.dataTransfer.files;
+                if (files && files.length > 0) {
+                    handleFileSelect(files[0]);
+                }
+            });
+
+            // Pointer Parallax Tracking
+            wrapper.addEventListener('mousemove', (e) => {
+                const rect = wrapper.getBoundingClientRect();
+                pointerNormX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+                pointerNormY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+            });
+            wrapper.addEventListener('mouseleave', () => {
+                pointerNormX = 0;
+                pointerNormY = 0;
+            });
+            wrapper.addEventListener('touchmove', (e) => {
+                if (e.touches && e.touches.length > 0) {
+                    const rect = wrapper.getBoundingClientRect();
+                    pointerNormX = ((e.touches[0].clientX - rect.left) / rect.width - 0.5) * 2;
+                    pointerNormY = ((e.touches[0].clientY - rect.top) / rect.height - 0.5) * 2;
+                }
+            }, { passive: true });
+
+            // ==========================================
+            // CONTROL REFERENCES
+            // ==========================================
+            const toggleFairyLights = document.getElementById('toggleFairyLights');
+            const clickPlaceBulbMode = document.getElementById('clickPlaceBulbMode');
+            const quickPlaceBulbsBtn = document.getElementById('quickPlaceBulbsBtn');
+            const placeBulbBanner = document.getElementById('placeBulbBanner');
+            const fairyColorMode = document.getElementById('fairyColorMode');
+            const twoColorPickerGroup = document.getElementById('twoColorPickerGroup');
+            const multiColorPickerGroup = document.getElementById('multiColorPickerGroup');
+            const fairyCustomColor1 = document.getElementById('fairyCustomColor1');
+            const fairyCustomColor2 = document.getElementById('fairyCustomColor2');
+            const fairyMulti1 = document.getElementById('fairyMulti1');
+            const fairyMulti2 = document.getElementById('fairyMulti2');
+            const fairyMulti3 = document.getElementById('fairyMulti3');
+            const fairyMulti4 = document.getElementById('fairyMulti4');
+            const wireVisibleBtn = document.getElementById('wireVisibleBtn');
+            const wireInvisibleBtn = document.getElementById('wireInvisibleBtn');
+            const fairyPattern = document.getElementById('fairyPattern');
+            const fairySpeed = document.getElementById('fairySpeed');
+            const fairySize = document.getElementById('fairySize');
+            const fairyGlow = document.getElementById('fairyGlow');
+            const fairySag = document.getElementById('fairySag');
+
+            const toggleAurora = document.getElementById('toggleAurora');
+            const auroraIntensity = document.getElementById('auroraIntensity');
+            const toggleParallax = document.getElementById('toggleParallax');
+
+            const toggleWater = document.getElementById('toggleWater');
+            const waterLevel = document.getElementById('waterLevel');
+            const waterWave = document.getElementById('waterWave');
+            const waterShimmer = document.getElementById('waterShimmer');
+
+            const toggleSnow = document.getElementById('toggleSnow');
+            const snowBackCount = document.getElementById('snowBackCount');
+            const snowMidCount = document.getElementById('snowMidCount');
+            const snowForeCount = document.getElementById('snowForeCount');
+            const snowSpeed = document.getElementById('snowSpeed');
+
+            const toggleSmoke = document.getElementById('toggleSmoke');
+            const smokeSpeed = document.getElementById('smokeSpeed');
+            const toggleGlow = document.getElementById('toggleGlow');
+            const toggleLockUI = document.getElementById('toggleLockUI');
+            const lockscreenOverlay = document.getElementById('lockscreenOverlay');
+            const deleteSelectedAnchorBtn = document.getElementById('deleteSelectedAnchorBtn');
+
+            function updateColorPickerVisibility() {
+                const mode = fairyColorMode.value;
+                twoColorPickerGroup.classList.toggle('hidden', mode !== 'twoColors');
+                multiColorPickerGroup.classList.toggle('hidden', mode !== 'multiCustom');
+            }
+            fairyColorMode.addEventListener('change', updateColorPickerVisibility);
+
+            function setWireMode(visible) {
+                fairyWireVisible = visible;
+                if (visible) {
+                    wireVisibleBtn.className = 'py-1.5 px-2 rounded-lg text-[11px] font-medium border border-purple-400 bg-purple-500/25 text-white flex items-center justify-center gap-1 transition';
+                    wireInvisibleBtn.className = 'py-1.5 px-2 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-950/60 text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1 transition';
+                } else {
+                    wireInvisibleBtn.className = 'py-1.5 px-2 rounded-lg text-[11px] font-medium border border-purple-400 bg-purple-500/25 text-white flex items-center justify-center gap-1 transition';
+                    wireVisibleBtn.className = 'py-1.5 px-2 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-950/60 text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1 transition';
+                }
+            }
+            wireVisibleBtn.addEventListener('click', () => setWireMode(true));
+            wireInvisibleBtn.addEventListener('click', () => setWireMode(false));
+
+            function hexToRgb(hex) {
+                const clean = hex.replace('#', '');
+                const bigint = parseInt(clean, 16);
+                return {
+                    r: (bigint >> 16) & 255,
+                    g: (bigint >> 8) & 255,
+                    b: bigint & 255
+                };
+            }
+
+            function getFairyPalette() {
+                const mode = fairyColorMode.value;
+                switch (mode) {
+                    case 'blueWhite':
+                        return [
+                            { r: 56, g: 189, b: 248 },
+                            { r: 248, g: 250, b: 252 },
+                            { r: 37, g: 99, b: 235 },
+                            { r: 224, g: 242, b: 254 }
+                        ];
+                    case 'warmWhite':
+                        return [
+                            { r: 255, g: 224, b: 155 },
+                            { r: 253, g: 205, b: 115 }
+                        ];
+                    case 'coolWhite':
+                        return [
+                            { r: 235, g: 248, b: 255 },
+                            { r: 205, g: 234, b: 255 }
+                        ];
+                    case 'twoColors':
+                        return [
+                            hexToRgb(fairyCustomColor1.value),
+                            hexToRgb(fairyCustomColor2.value)
+                        ];
+                    case 'multiCustom':
+                        return [
+                            hexToRgb(fairyMulti1.value),
+                            hexToRgb(fairyMulti2.value),
+                            hexToRgb(fairyMulti3.value),
+                            hexToRgb(fairyMulti4.value)
+                        ];
+                    case 'multicolor':
+                    default:
+                        return [
+                            { r: 239, g: 68, b: 68 },    // Warm Red
+                            { r: 16, g: 185, b: 129 },   // Emerald Green
+                            { r: 245, g: 158, b: 11 },   // Amber Gold
+                            { r: 59, g: 130, b: 246 },   // Royal Blue
+                            { r: 236, g: 72, b: 153 }    // Magenta
+                        ];
+                }
+            }
+
+            // ==========================================
+            // ANCHOR SELECTION, DRAGGING & LIGHT PLACEMENT
+            // ==========================================
+            function updateSelectionUI() {
+                const hasSelection = selectedAnchorId !== null;
+                deleteSelectedAnchorBtn.classList.toggle('hidden', !hasSelection);
+                deleteSelectedAnchorBtn.classList.toggle('flex', hasSelection);
+            }
+
+            function deleteAnchorById(id) {
+                const target = anchors.find(a => a.id === id);
+                if (!target || target.type === 'water') return;
+                anchors = anchors.filter(a => a.id !== id);
+                if (selectedAnchorId === id) selectedAnchorId = null;
+                if (target.type === 'smoke') initSmoke();
+                updateSelectionUI();
+                renderAnchorHandles();
+            }
+
+            function deleteSelectedItem() {
+                if (selectedAnchorId !== null) {
+                    deleteAnchorById(selectedAnchorId);
+                }
+            }
+
+            deleteSelectedAnchorBtn.addEventListener('click', deleteSelectedItem);
+            window.addEventListener('keydown', (e) => {
+                if ((e.key === 'Delete' || e.key === 'Backspace') &&
+                    document.activeElement &&
+                    document.activeElement.tagName !== 'INPUT' &&
+                    document.activeElement.tagName !== 'SELECT') {
+                    deleteSelectedItem();
+                }
+            });
+
+            function updateGuideLinesOnly() {
+                guideSvg.innerHTML = '';
+                if (!showHandles) return;
+                const bulbAnchors = anchors.filter(a => a.type === 'bulb');
+                if (bulbAnchors.length > 1) {
+                    const sag = parseFloat(fairySag.value);
+                    for (let i = 0; i < bulbAnchors.length - 1; i++) {
+                        const b1 = bulbAnchors[i];
+                        const b2 = bulbAnchors[i + 1];
+                        const x1 = b1.xRatio * width;
+                        const y1 = b1.yRatio * height;
+                        const x2 = b2.xRatio * width;
+                        const y2 = b2.yRatio * height;
+                        const cx = (x1 + x2) / 2;
+                        const cy = (y1 + y2) / 2 + sag;
+
+                        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                        path.setAttribute('d', `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`);
+                        path.setAttribute('fill', 'none');
+                        path.setAttribute('stroke', 'rgba(216, 180, 254, 0.42)');
+                        path.setAttribute('stroke-width', '1.4');
+                        path.setAttribute('stroke-dasharray', '4 4');
+                        guideSvg.appendChild(path);
+                    }
+                }
+            }
+
+            function renderAnchorHandles() {
+                anchorContainer.innerHTML = '';
+                guideSvg.innerHTML = '';
+                if (!showHandles) return;
+
+                updateGuideLinesOnly();
+
+                let bulbIndexCounter = 0;
+                anchors.forEach(a => {
+                    const handle = document.createElement('div');
+                    const isSel = selectedAnchorId === a.id;
+                    handle.className = `anchor-handle anchor-${a.type} ${isSel ? 'anchor-selected' : ''} pointer-events-auto`;
+                    handle.style.left = `${a.xRatio * 100}%`;
+                    handle.style.top = `${a.yRatio * 100}%`;
+
+                    if (a.type === 'bulb') {
+                        bulbIndexCounter++;
+                        handle.innerText = String(bulbIndexCounter);
+                        handle.title = `Light #${bulbIndexCounter}: Drag to move, double-click or right-click to delete`;
+                    } else if (a.type === 'water') {
+                        handle.title = 'Drag vertically to set water horizon';
+                    } else {
+                        handle.title = `Drag to move ${a.type} (Double-click or right-click to remove)`;
+                    }
+
+                    let isDragging = false;
+
+                    const onMove = (e) => {
+                        if (!isDragging) return;
+                        if (e.cancelable) e.preventDefault();
+                        const rect = wrapper.getBoundingClientRect();
+                        const clientX = e.touches && e.touches.length > 0 ? e.touches[0].clientX : e.clientX;
+                        const clientY = e.touches && e.touches.length > 0 ? e.touches[0].clientY : e.clientY;
+                        a.xRatio = Math.max(0.02, Math.min(0.98, (clientX - rect.left) / rect.width));
+                        a.yRatio = Math.max(0.02, Math.min(0.98, (clientY - rect.top) / rect.height));
+
+                        if (a.type === 'water') {
+                            const levelPercent = Math.round((1 - a.yRatio) * 100);
+                            waterLevel.value = String(Math.max(5, Math.min(75, levelPercent)));
+                            document.getElementById('waterLevelVal').innerText = `${waterLevel.value}%`;
+                        }
+
+                        handle.style.left = `${a.xRatio * 100}%`;
+                        handle.style.top = `${a.yRatio * 100}%`;
+
+                        if (a.type === 'bulb') {
+                            updateGuideLinesOnly();
+                        } else if (a.type === 'smoke') {
+                            initSmoke();
+                        }
+                    };
+
+                    const onEnd = () => {
+                        isDragging = false;
+                        window.removeEventListener('mousemove', onMove);
+                        window.removeEventListener('mouseup', onEnd);
+                        window.removeEventListener('touchmove', onMove);
+                        window.removeEventListener('touchend', onEnd);
+                    };
+
+                    const onStart = (e) => {
+                        e.stopPropagation();
+                        isDragging = true;
+                        selectedAnchorId = a.type === 'water' ? null : a.id;
+                        updateSelectionUI();
+
+                        anchorContainer.querySelectorAll('.anchor-handle').forEach(el => el.classList.remove('anchor-selected'));
+                        if (a.type !== 'water') {
+                            handle.classList.add('anchor-selected');
+                        }
+
+                        window.addEventListener('mousemove', onMove);
+                        window.addEventListener('mouseup', onEnd);
+                        window.addEventListener('touchmove', onMove, { passive: false });
+                        window.addEventListener('touchend', onEnd);
+                    };
+
+                    handle.addEventListener('mousedown', onStart);
+                    handle.addEventListener('touchstart', onStart, { passive: false });
+
+                    handle.addEventListener('dblclick', (e) => {
+                        e.stopPropagation();
+                        deleteAnchorById(a.id);
+                    });
+
+                    handle.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        deleteAnchorById(a.id);
+                    });
+
+                    anchorContainer.appendChild(handle);
+                });
+            }
+
+            function placeSingleBulbAt(xRatio, yRatio) {
+                const clampedX = Math.max(0.03, Math.min(0.97, xRatio));
+                const clampedY = Math.max(0.03, Math.min(0.97, yRatio));
+                const newId = Date.now() + Math.floor(Math.random() * 100000);
+                anchors.push({ id: newId, type: 'bulb', xRatio: clampedX, yRatio: clampedY });
+                selectedAnchorId = newId;
+                toggleFairyLights.checked = true;
+                if (!showHandles) {
+                    showHandles = true;
+                    document.getElementById('handlesBtnText').innerText = 'Anchors';
+                }
+                updateSelectionUI();
+                renderAnchorHandles();
+                return newId;
+            }
+
+            function setPlaceBulbMode(active) {
+                clickPlaceBulbMode.checked = active;
+                placeBulbBanner.classList.toggle('hidden', !active);
+                placeBulbBanner.classList.toggle('flex', active);
+                wrapper.style.cursor = active ? 'copy' : 'crosshair';
+
+                if (active) {
+                    quickPlaceBulbsBtn.classList.add('bg-purple-600/50', 'border-purple-300', 'text-white');
+                    if (!showHandles) {
+                        showHandles = true;
+                        document.getElementById('handlesBtnText').innerText = 'Anchors';
+                        renderAnchorHandles();
+                    }
+                } else {
+                    quickPlaceBulbsBtn.classList.remove('bg-purple-600/50', 'border-purple-300', 'text-white');
+                }
+            }
+
+            clickPlaceBulbMode.addEventListener('change', (e) => {
+                setPlaceBulbMode(e.target.checked);
+            });
+
+            quickPlaceBulbsBtn.addEventListener('click', () => {
+                setPlaceBulbMode(!clickPlaceBulbMode.checked);
+            });
+
+            function handleCanvasPointerDown(clientX, clientY, targetEl) {
+                if (targetEl && targetEl.closest && targetEl.closest('.anchor-handle')) {
+                    return;
+                }
+
+                if (clickPlaceBulbMode.checked) {
+                    const rect = wrapper.getBoundingClientRect();
+                    const adjustedX = clientX - rect.left - currentOffsetX;
+                    const adjustedY = clientY - rect.top - currentOffsetY;
+                    const nx = adjustedX / rect.width;
+                    const ny = adjustedY / rect.height;
+                    placeSingleBulbAt(nx, ny);
+                    return;
+                }
+
+                if (selectedAnchorId !== null) {
+                    selectedAnchorId = null;
+                    updateSelectionUI();
+                    renderAnchorHandles();
+                }
+            }
+
+            wrapper.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
+                handleCanvasPointerDown(e.clientX, e.clientY, e.target);
+            });
+
+            wrapper.addEventListener('touchstart', (e) => {
+                if (e.touches && e.touches.length === 1) {
+                    const touch = e.touches[0];
+                    if (clickPlaceBulbMode.checked && (!e.target.closest || !e.target.closest('.anchor-handle'))) {
+                        if (e.cancelable) e.preventDefault();
+                    }
+                    handleCanvasPointerDown(touch.clientX, touch.clientY, e.target);
+                }
+            }, { passive: false });
+
+            document.getElementById('toggleHandlesBtn').addEventListener('click', () => {
+                showHandles = !showHandles;
+                document.getElementById('handlesBtnText').innerText = showHandles ? 'Anchors' : 'Hidden';
+                renderAnchorHandles();
+            });
+
+            // ==========================================
+            // 1. FAIRY LIGHTS — PURE RADIANT GLOW ONLY (NO VISIBLE BULBS)
+            // ==========================================
+            let fairyTime = 0;
+            function drawFairyLights(parallaxX, parallaxY, dtScale = 1) {
+                if (!toggleFairyLights.checked) return;
+
+                const lights = anchors.filter(a => a.type === 'bulb');
+                if (lights.length === 0) return;
+
+                const speedMult = parseFloat(fairySpeed.value);
+                fairyTime += 0.045 * speedMult * dtScale;
+
+                const palette = getFairyPalette();
+                const sizeScale = parseFloat(fairySize.value);
+                const glowBoost = parseFloat(fairyGlow.value) / 100;
+                const sag = parseFloat(fairySag.value);
+                const pattern = fairyPattern.value;
+
+                ctx.save();
+                ctx.translate(parallaxX, parallaxY);
+
+                // Optional Subtle Draped Connecting Wire between Placed Light Points
+                if (fairyWireVisible && lights.length > 1) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(lights[0].xRatio * width, lights[0].yRatio * height);
+
+                    for (let i = 0; i < lights.length - 1; i++) {
+                        const l1 = lights[i];
+                        const l2 = lights[i + 1];
+                        const x1 = l1.xRatio * width;
+                        const y1 = l1.yRatio * height;
+                        const x2 = l2.xRatio * width;
+                        const y2 = l2.yRatio * height;
+                        const cx = (x1 + x2) / 2;
+                        const cy = (y1 + y2) / 2 + sag;
+                        ctx.quadraticCurveTo(cx, cy, x2, y2);
+                    }
+
+                    ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+                    ctx.lineWidth = Math.max(1.8, 2.2 * sizeScale);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
+                    ctx.lineWidth = Math.max(0.7, 0.9 * sizeScale);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Pure Radiant Light Emission Only (No physical bulb glass, socket, or hard edge)
+                ctx.save();
+                ctx.globalCompositeOperation = 'screen';
+
+                lights.forEach((light, i) => {
+                    const lx = light.xRatio * width;
+                    const ly = light.yRatio * height;
+                    const color = palette[i % palette.length];
+
+                    let brightness = 1.0;
+                    if (pattern === 'twinkle') {
+                        const phase = i * 1.65;
+                        brightness = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(fairyTime * 1.5 + phase));
+                    } else if (pattern === 'sparkle') {
+                        const pulse = Math.pow(Math.max(0, Math.sin(fairyTime * 2.3 + i * 2.4)), 4);
+                        brightness = 0.22 + 0.78 * pulse;
+                    } else if (pattern === 'wave') {
+                        const waveVal = 0.5 + 0.5 * Math.sin(fairyTime * 2.4 - i * 0.9);
+                        brightness = 0.25 + 0.75 * Math.pow(waveVal, 2);
+                    } else if (pattern === 'steady') {
+                        brightness = 0.95 + 0.05 * Math.sin(fairyTime * 0.7 + i);
+                    }
+
+                    // 3x Large Pure Light Halo & Soft Luminous Core
+                    const outerHaloRadius = 66 * sizeScale * glowBoost * (0.8 + 0.2 * brightness);
+                    const midBloomRadius = 24 * sizeScale * (0.85 + 0.15 * brightness);
+                    const softCoreRadius = 7.5 * sizeScale * (0.85 + 0.15 * brightness);
+
+                    // 1. Wide Atmospheric Color Halo
+                    const outerGrad = ctx.createRadialGradient(lx, ly, 0, lx, ly, outerHaloRadius);
+                    outerGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, 0.9 * brightness)})`);
+                    outerGrad.addColorStop(0.16, `rgba(${color.r}, ${color.g}, ${color.b}, ${Math.min(1, 0.86 * brightness * glowBoost)})`);
+                    outerGrad.addColorStop(0.48, `rgba(${color.r}, ${color.g}, ${color.b}, ${Math.min(1, 0.38 * brightness * glowBoost)})`);
+                    outerGrad.addColorStop(1, `rgba(${color.r}, ${color.g}, ${color.b}, 0)`);
+
+                    ctx.fillStyle = outerGrad;
+                    ctx.beginPath();
+                    ctx.arc(lx, ly, outerHaloRadius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 2. Saturated Inner Color Bloom
+                    const midGrad = ctx.createRadialGradient(lx, ly, 0, lx, ly, midBloomRadius);
+                    midGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, 0.95 * brightness)})`);
+                    midGrad.addColorStop(0.45, `rgba(${color.r}, ${color.g}, ${color.b}, ${Math.min(1, 0.72 * brightness)})`);
+                    midGrad.addColorStop(1, `rgba(${color.r}, ${color.g}, ${color.b}, 0)`);
+
+                    ctx.fillStyle = midGrad;
+                    ctx.beginPath();
+                    ctx.arc(lx, ly, midBloomRadius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 3. Soft Feather-Edged Radiant Core (No hard bulb outline)
+                    const coreGrad = ctx.createRadialGradient(lx, ly, 0, lx, ly, softCoreRadius);
+                    coreGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, brightness)})`);
+                    coreGrad.addColorStop(0.55, `rgba(255, 255, 255, ${Math.min(1, 0.65 * brightness)})`);
+                    coreGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+                    ctx.fillStyle = coreGrad;
+                    ctx.beginPath();
+                    ctx.arc(lx, ly, softCoreRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                ctx.restore();
+                ctx.restore();
+            }
+
+            // ==========================================
+            // 2. AURORA BOREALIS RIBBONS
+            // ==========================================
+            let auroraTime = 0;
+            function drawAuroraBorealis(parallaxX, parallaxY, dtScale = 1) {
+                if (!toggleAurora.checked) return;
+
+                const intensity = parseFloat(auroraIntensity.value) / 100;
+                auroraTime += 0.015 * dtScale;
+
+                ctx.save();
+                ctx.translate(parallaxX * 0.6, parallaxY * 0.6);
+                ctx.globalCompositeOperation = 'screen';
+
+                const skyLimit = height * 0.52;
+                for (let c = 0; c < 3; c++) {
+                    const baseY = height * (0.14 + c * 0.08);
+                    const curtainHeight = height * (0.24 + c * 0.04);
+
+                    for (let x = -20; x <= width + 20; x += 10) {
+                        const wave1 = Math.sin(x * 0.012 + auroraTime + c * 1.8) * 24;
+                        const wave2 = Math.cos(x * 0.025 - auroraTime * 0.7 + c) * 14;
+                        const topY = baseY + wave1 + wave2;
+                        const botY = Math.min(skyLimit, topY + curtainHeight);
+
+                        if (botY > topY) {
+                            const shimmer = 0.4 + 0.6 * Math.sin(x * 0.03 + auroraTime * 1.9 + c * 2.1);
+                            const alpha = intensity * 0.22 * shimmer;
+
+                            const grad = ctx.createLinearGradient(x, botY, x, topY);
+                            grad.addColorStop(0, 'rgba(16, 185, 129, 0)');
+                            grad.addColorStop(0.25, `rgba(16, 185, 129, ${alpha})`);
+                            grad.addColorStop(0.65, `rgba(56, 189, 248, ${alpha * 0.75})`);
+                            grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+
+                            ctx.fillStyle = grad;
+                            ctx.fillRect(x, topY, 11, botY - topY);
+                        }
+                    }
+                }
+
+                ctx.restore();
+            }
+
+            // ==========================================
+            // 3. MULTI-LAYER DEPTH SNOWFALL
+            // ==========================================
+            class DepthSnowParticle {
+                constructor(layer) {
+                    this.layer = layer;
+                    this.reset();
+                }
+                reset() {
+                    this.x = Math.random() * (width + 60) - 30;
+                    this.y = Math.random() * -height;
+
+                    if (this.layer === 'back') {
+                        this.radius = Math.random() * 0.6 + 0.5;
+                        this.baseSpeedY = Math.random() * 0.45 + 0.25;
+                        this.opacity = Math.random() * 0.4 + 0.25;
+                    } else if (this.layer === 'mid') {
+                        this.radius = Math.random() * 1.1 + 0.9;
+                        this.baseSpeedY = Math.random() * 0.85 + 0.55;
+                        this.opacity = Math.random() * 0.5 + 0.45;
+                    } else {
+                        this.radius = Math.random() * 2.2 + 2.0;
+                        this.baseSpeedY = Math.random() * 1.35 + 0.95;
+                        this.opacity = Math.random() * 0.45 + 0.45;
+                    }
+
+                    this.swing = Math.random() * 0.03;
+                    this.swingAngle = Math.random() * Math.PI * 2;
+                }
+                update(speedMult, dtScale = 1) {
+                    this.swingAngle += this.swing * dtScale;
+                    const layerWindMult = this.layer === 'fore' ? 1.4 : (this.layer === 'mid' ? 1.0 : 0.6);
+                    this.x += (Math.sin(this.swingAngle) * (this.layer === 'fore' ? 0.85 : 0.4) + 0.15 * layerWindMult) * dtScale;
+                    this.y += this.baseSpeedY * speedMult * dtScale;
+
+                    if (this.x > width + 30) this.x = -30;
+                    if (this.x < -30) this.x = width + 30;
+
+                    if (this.y > height + 15) {
+                        this.reset();
+                        this.y = -12;
+                    }
+                }
+                draw(parallaxX, parallaxY) {
+                    const depthFactor = this.layer === 'fore' ? 1.9 : (this.layer === 'mid' ? 1.2 : 0.7);
+                    const drawX = this.x + parallaxX * depthFactor;
+                    const drawY = this.y + parallaxY * depthFactor;
+
+                    ctx.save();
+                    if (this.layer === 'fore') {
+                        const grad = ctx.createRadialGradient(drawX, drawY, 0, drawX, drawY, this.radius * 1.6);
+                        grad.addColorStop(0, `rgba(255, 255, 255, ${this.opacity})`);
+                        grad.addColorStop(0.5, `rgba(240, 249, 255, ${this.opacity * 0.6})`);
+                        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(drawX, drawY, this.radius * 1.6, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+                        ctx.beginPath();
+                        ctx.arc(drawX, drawY, this.radius, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+            }
+
+            let snowParticles = [];
+            function initSnow() {
+                snowParticles = [];
+                const backCount = parseInt(snowBackCount.value, 10);
+                const midCount = parseInt(snowMidCount.value, 10);
+                const foreCount = parseInt(snowForeCount.value, 10);
+
+                for (let i = 0; i < backCount; i++) snowParticles.push(new DepthSnowParticle('back'));
+                for (let i = 0; i < midCount; i++) snowParticles.push(new DepthSnowParticle('mid'));
+                for (let i = 0; i < foreCount; i++) snowParticles.push(new DepthSnowParticle('fore'));
+
+                snowParticles.forEach(p => { p.y = Math.random() * height; });
+            }
+            initSnow();
+
+            // ==========================================
+            // 4. CHIMNEY SMOKE EMITTERS
+            // ==========================================
+            class SmokeParticle {
+                constructor(x, y) {
+                    this.originX = x;
+                    this.originY = y;
+                    this.reset();
+                }
+                reset() {
+                    this.x = this.originX + (Math.random() * 8 - 4);
+                    this.y = this.originY;
+                    this.radius = Math.random() * 3 + 2;
+                    this.maxRadius = Math.random() * 20 + 12;
+                    this.baseSpeedY = Math.random() * 0.5 + 0.3;
+                    this.speedX = Math.random() * 0.4 - 0.2;
+                    this.opacity = Math.random() * 0.32 + 0.2;
+                    this.life = 0;
+                    this.maxLife = Math.random() * 120 + 90;
+                }
+                update(speedMultiplier, dtScale = 1) {
+                    this.life += dtScale;
+                    this.y -= this.baseSpeedY * speedMultiplier * dtScale;
+                    this.x += (this.speedX + 0.08 + Math.sin(this.life * 0.03) * 0.2) * speedMultiplier * dtScale;
+                    if (this.radius < this.maxRadius) this.radius += 0.1 * speedMultiplier * dtScale;
+                    this.opacity -= 0.002 * speedMultiplier * dtScale;
+                    if (this.life >= this.maxLife || this.opacity <= 0) this.reset();
+                }
+                draw(parallaxX, parallaxY) {
+                    const dx = this.x + parallaxX;
+                    const dy = this.y + parallaxY;
+                    ctx.save();
+                    ctx.beginPath();
+                    const grad = ctx.createRadialGradient(dx, dy, 0, dx, dy, this.radius);
+                    grad.addColorStop(0, `rgba(240, 245, 255, ${Math.max(0, this.opacity)})`);
+                    grad.addColorStop(1, 'rgba(240, 245, 255, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.arc(dx, dy, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            let smokeParticles = [];
+            function initSmoke() {
+                smokeParticles = [];
+                const smokeAnchors = anchors.filter(a => a.type === 'smoke');
+                smokeAnchors.forEach(c => {
+                    for (let i = 0; i < 24; i++) {
+                        const p = new SmokeParticle(c.xRatio * width, c.yRatio * height);
+                        p.y -= Math.random() * 60;
+                        smokeParticles.push(p);
+                    }
+                });
+            }
+            initSmoke();
+
+            // ==========================================
+            // 5. TRANSPARENT WATER RIPPLE & SHIMMER
+            // ==========================================
+            let waterTime = 0;
+            function drawTransparentWaterEffect(parallaxX, parallaxY, overscale, dtScale = 1) {
+                const levelPercent = parseFloat(waterLevel.value) / 100;
+                const waveStrength = parseFloat(waterWave.value);
+                const shimmerStrength = parseFloat(waterShimmer.value) / 100;
+
+                const waterY = height * (1 - levelPercent);
+                const waterHeight = height * levelPercent;
+
+                waterTime += 0.048 * dtScale;
+
+                const waterAnchor = anchors.find(a => a.type === 'water');
+                if (waterAnchor) waterAnchor.yRatio = 1 - levelPercent;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, waterY, width, waterHeight);
+                ctx.clip();
+
+                const drawW = width * overscale;
+                const drawH = height * overscale;
+                const baseX = (width - drawW) / 2 + parallaxX;
+                const baseY = (height - drawH) / 2 + parallaxY;
+
+                const sliceHeight = 2;
+                const srcW = offscreenSceneCanvas.width;
+                const srcH = offscreenSceneCanvas.height;
+
+                for (let y = waterY; y < height; y += sliceHeight) {
+                    const depthFactor = (y - waterY) / waterHeight;
+                    const offset = Math.sin(y * 0.055 + waterTime) * 3.5 * waveStrength * (0.25 + depthFactor);
+                    const srcYRatio = (y - baseY) / drawH;
+                    const srcSliceH = (sliceHeight / drawH) * srcH;
+
+                    if (srcYRatio >= 0 && srcYRatio <= 1) {
+                        ctx.drawImage(
+                            offscreenSceneCanvas,
+                            0, srcYRatio * srcH, srcW, Math.max(1, srcSliceH),
+                            baseX + offset, y, drawW, sliceHeight
+                        );
+                    }
+                }
+
+                if (shimmerStrength > 0) {
+                    ctx.globalCompositeOperation = 'screen';
+
+                    const horizonGrad = ctx.createLinearGradient(0, waterY, 0, waterY + 14);
+                    horizonGrad.addColorStop(0, `rgba(186, 230, 253, ${0.35 * shimmerStrength})`);
+                    horizonGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+                    ctx.fillStyle = horizonGrad;
+                    ctx.fillRect(0, waterY, width, 14);
+
+                    for (let i = 0; i < 16; i++) {
+                        const lineY = waterY + (i / 16) * waterHeight + Math.sin(waterTime + i) * 2;
+                        const lineOpacity = (1 - (i / 16)) * 0.38 * shimmerStrength * (Math.sin(waterTime * 1.6 + i) * 0.4 + 0.6);
+
+                        ctx.strokeStyle = `rgba(224, 242, 254, ${lineOpacity})`;
+                        ctx.lineWidth = 1 + (i % 2);
+                        ctx.beginPath();
+                        const offsetX = Math.sin(waterTime * 2 + i * 1.3) * 18;
+                        ctx.moveTo(Math.max(0, offsetX), lineY);
+                        ctx.lineTo(Math.min(width, width + offsetX), lineY);
+                        ctx.stroke();
+                    }
+                }
+
+                ctx.restore();
+            }
+
+            // ==========================================
+            // 6. WINDOW GLOWS & STAR SHIMMERS
+            // ==========================================
+            let glowPhase = 0;
+            function drawGlows(parallaxX, parallaxY, dtScale = 1) {
+                glowPhase += 0.03 * dtScale;
+                const pulse = (Math.sin(glowPhase) * 0.25) + 0.7;
+
+                ctx.save();
+                ctx.translate(parallaxX, parallaxY);
+                ctx.globalCompositeOperation = 'screen';
+
+                anchors.filter(a => a.type === 'glow').forEach(spot => {
+                    const r = 38;
+                    const sx = spot.xRatio * width;
+                    const sy = spot.yRatio * height;
+                    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
+                    g.addColorStop(0, `rgba(251, 191, 36, ${0.52 * pulse})`);
+                    g.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = g;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                anchors.filter(a => a.type === 'star').forEach(star => {
+                    const sx = star.xRatio * width;
+                    const sy = star.yRatio * height;
+                    const r = 24 + Math.sin(glowPhase * 2) * 5;
+                    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
+                    g.addColorStop(0, `rgba(254, 240, 138, ${0.9 * pulse})`);
+                    g.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = g;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${0.65 * pulse})`;
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    ctx.moveTo(sx - r * 0.85, sy);
+                    ctx.lineTo(sx + r * 0.85, sy);
+                    ctx.moveTo(sx, sy - r * 0.85);
+                    ctx.lineTo(sx, sy + r * 0.85);
+                    ctx.stroke();
+                });
+
+                ctx.restore();
+            }
+
+            function handleResize() {
+                if (isExporting) return;
+                width = canvas.width = wrapper.clientWidth || 340;
+                height = canvas.height = wrapper.clientHeight || 730;
+                renderAnchorHandles();
+                initSnow();
+                initSmoke();
+            }
+            window.addEventListener('resize', handleResize);
+
+            // Real-Time Lockscreen Clock
+            function updateClock() {
+                const now = new Date();
+                let hours = now.getHours();
+                let minutes = now.getMinutes();
+                hours = hours < 10 ? '0' + hours : hours;
+                minutes = minutes < 10 ? '0' + minutes : minutes;
+                document.getElementById('lockTime').innerText = `${hours}:${minutes}`;
+
+                const options = { weekday: 'long', month: 'long', day: 'numeric' };
+                document.getElementById('lockDate').innerText = now.toLocaleDateString('en-US', options);
+            }
+            setInterval(updateClock, 1000);
+            updateClock();
+
+            // ==========================================
+            // DETERMINISTIC SINGLE-FRAME STEP RENDERER
+            // ==========================================
+            let cameraTime = 0;
+            function renderSingleFrame(dtScale = 1) {
+                ctx.clearRect(0, 0, width, height);
+
+                let targetX = 0;
+                let targetY = 0;
+                let overscale = 1.0;
+
+                if (toggleParallax.checked) {
+                    cameraTime += 0.012 * dtScale;
+                    const amp = 7.5;
+                    overscale = 1.055;
+                    targetX = Math.sin(cameraTime) * amp * 0.75 - pointerNormX * amp * 1.1;
+                    targetY = Math.cos(cameraTime * 0.8) * amp * 0.55 - pointerNormY * amp * 0.85;
+                }
+
+                currentOffsetX += (targetX - currentOffsetX) * 0.08;
+                currentOffsetY += (targetY - currentOffsetY) * 0.08;
+
+                // 1. Synchronous Offscreen Scene Blit
+                const drawW = width * overscale;
+                const drawH = height * overscale;
+                const drawX = (width - drawW) / 2 + currentOffsetX;
+                const drawY = (height - drawH) / 2 + currentOffsetY;
+                ctx.drawImage(offscreenSceneCanvas, drawX, drawY, drawW, drawH);
+
+                // 2. Aurora Borealis Ribbons
+                drawAuroraBorealis(currentOffsetX, currentOffsetY, dtScale);
+
+                // 3. Transparent Water Ripple & Shimmer
+                if (toggleWater.checked) {
+                    drawTransparentWaterEffect(currentOffsetX, currentOffsetY, overscale, dtScale);
+                }
+
+                // 4. Chimney Smoke Emitters
+                if (toggleSmoke.checked) {
+                    const speedMult = parseFloat(smokeSpeed.value);
+                    smokeParticles.forEach(p => {
+                        p.update(speedMult, dtScale);
+                        p.draw(currentOffsetX, currentOffsetY);
+                    });
+                }
+
+                // 5. Window Glows & Star Shimmers
+                if (toggleGlow.checked) {
+                    drawGlows(currentOffsetX, currentOffsetY, dtScale);
+                }
+
+                // 6. Pure Radiant Fairy Lights (No visible bulbs)
+                drawFairyLights(currentOffsetX, currentOffsetY, dtScale);
+
+                // 7. Multi-Layer Depth Snowfall
+                if (toggleSnow.checked) {
+                    const snSpeed = parseFloat(snowSpeed.value);
+                    snowParticles.forEach(p => {
+                        p.update(snSpeed, dtScale);
+                        p.draw(currentOffsetX, currentOffsetY);
+                    });
+                }
+            }
+
+            // Live Interactive Loop (Pauses automatically while deterministic export runs)
+            function animate() {
+                if (!isExporting) {
+                    renderSingleFrame(1);
+                }
+                requestAnimationFrame(animate);
+            }
+
+            // ==========================================
+            // ADD ANCHOR & LIGHT BUTTONS
+            // ==========================================
+            document.getElementById('addFairyBulbBtn').addEventListener('click', () => {
+                const existingBulbs = anchors.filter(a => a.type === 'bulb');
+                let nx = 0.50;
+                let ny = 0.48;
+                if (existingBulbs.length > 0) {
+                    const last = existingBulbs[existingBulbs.length - 1];
+                    if (last.xRatio + 0.11 <= 0.90) {
+                        nx = last.xRatio + 0.11;
+                        ny = last.yRatio;
+                    } else {
+                        nx = 0.18;
+                        ny = last.yRatio + 0.08 <= 0.85 ? last.yRatio + 0.08 : 0.35;
+                    }
+                }
+                placeSingleBulbAt(nx, ny);
+            });
+
+            document.getElementById('clearFairyBulbsBtn').addEventListener('click', () => {
+                anchors = anchors.filter(a => a.type !== 'bulb');
+                if (selectedAnchorId !== null && !anchors.some(a => a.id === selectedAnchorId)) {
+                    selectedAnchorId = null;
+                }
+                updateSelectionUI();
+                renderAnchorHandles();
+            });
+
+            document.getElementById('addSmokeAnchor').addEventListener('click', () => {
+                const newId = Date.now();
+                anchors.push({ id: newId, type: 'smoke', xRatio: 0.5, yRatio: 0.48 });
+                selectedAnchorId = newId;
+                updateSelectionUI();
+                renderAnchorHandles();
+                initSmoke();
+            });
+
+            document.getElementById('addGlowAnchor').addEventListener('click', () => {
+                const newId = Date.now();
+                anchors.push({ id: newId, type: 'glow', xRatio: 0.5, yRatio: 0.58 });
+                selectedAnchorId = newId;
+                updateSelectionUI();
+                renderAnchorHandles();
+            });
+
+            document.getElementById('addStarAnchor').addEventListener('click', () => {
+                const newId = Date.now();
+                anchors.push({ id: newId, type: 'star', xRatio: 0.5, yRatio: 0.26 });
+                selectedAnchorId = newId;
+                updateSelectionUI();
+                renderAnchorHandles();
+            });
+
+            // Slider Value Labels
+            fairySpeed.addEventListener('input', (e) => { document.getElementById('fairySpeedVal').innerText = `${parseFloat(e.target.value).toFixed(1)}x`; });
+            fairySize.addEventListener('input', (e) => { document.getElementById('fairySizeVal').innerText = `${parseFloat(e.target.value).toFixed(1)}x`; });
+            fairyGlow.addEventListener('input', (e) => { document.getElementById('fairyGlowVal').innerText = `${e.target.value}%`; });
+            fairySag.addEventListener('input', (e) => {
+                document.getElementById('fairySagVal').innerText = `${e.target.value}px`;
+                updateGuideLinesOnly();
+            });
+
+            auroraIntensity.addEventListener('input', (e) => { document.getElementById('auroraIntensityVal').innerText = `${e.target.value}%`; });
+
+            waterLevel.addEventListener('input', (e) => {
+                document.getElementById('waterLevelVal').innerText = `${e.target.value}%`;
+                const waterAnchor = anchors.find(a => a.type === 'water');
+                if (waterAnchor) {
+                    waterAnchor.yRatio = 1 - (parseFloat(e.target.value) / 100);
+                    renderAnchorHandles();
+                }
+            });
+            waterWave.addEventListener('input', (e) => { document.getElementById('waterWaveVal').innerText = `${parseFloat(e.target.value).toFixed(1)}x`; });
+            waterShimmer.addEventListener('input', (e) => { document.getElementById('waterShimmerVal').innerText = `${e.target.value}%`; });
+
+            snowBackCount.addEventListener('input', (e) => { document.getElementById('snowBackCountVal').innerText = e.target.value; initSnow(); });
+            snowMidCount.addEventListener('input', (e) => { document.getElementById('snowMidCountVal').innerText = e.target.value; initSnow(); });
+            snowForeCount.addEventListener('input', (e) => { document.getElementById('snowForeCountVal').innerText = e.target.value; initSnow(); });
+            snowSpeed.addEventListener('input', (e) => { document.getElementById('snowSpeedVal').innerText = `${parseFloat(e.target.value).toFixed(2)}x`; });
+            smokeSpeed.addEventListener('input', (e) => { document.getElementById('smokeSpeedVal').innerText = `${parseFloat(e.target.value).toFixed(2)}x`; });
+
+            toggleLockUI.addEventListener('change', (e) => {
+                lockscreenOverlay.classList.toggle('opacity-0', !e.target.checked);
+            });
+
+            document.getElementById('toggleControlsBtn').addEventListener('click', () => {
+                document.getElementById('controlsPanel').classList.toggle('hidden');
+            });
+
+            // Clean Fullscreen / Preview Mode
+            const exitPreviewBtn = document.getElementById('exitPreviewBtn');
+            function enterPreviewMode() {
+                prevShowHandles = showHandles;
+                showHandles = false;
+                setPlaceBulbMode(false);
+                renderAnchorHandles();
+                dropZone.classList.add('preview-fullscreen');
+                exitPreviewBtn.classList.remove('hidden');
+                exitPreviewBtn.classList.add('flex');
+                if (dropZone.requestFullscreen) {
+                    dropZone.requestFullscreen().catch(() => {});
+                }
+                handleResize();
+            }
+
+            function exitPreviewMode() {
+                if (document.fullscreenElement) {
+                    document.exitFullscreen().catch(() => {});
+                }
+                dropZone.classList.remove('preview-fullscreen');
+                exitPreviewBtn.classList.add('hidden');
+                exitPreviewBtn.classList.remove('flex');
+                showHandles = prevShowHandles;
+                document.getElementById('handlesBtnText').innerText = showHandles ? 'Anchors' : 'Hidden';
+                handleResize();
+            }
+
+            document.getElementById('fullscreenBtn').addEventListener('click', enterPreviewMode);
+            exitPreviewBtn.addEventListener('click', exitPreviewMode);
+            document.addEventListener('fullscreenchange', () => {
+                if (!document.fullscreenElement && dropZone.classList.contains('preview-fullscreen')) {
+                    exitPreviewMode();
+                }
+            });
+
+            // =========================================================================
+            // PURE-JS BASELINE H.264 ISO-BMFF MP4 MUXER (100% IPHONE / ANDROID / WHATSAPP)
+            // =========================================================================
+            class BaselineH264MP4Muxer {
+                constructor(width, height, fps) {
+                    this.width = width;
+                    this.height = height;
+                    this.fps = fps;
+                    this.timescale = 90000;
+                    this.sampleDuration = Math.round(this.timescale / fps);
+                    this.sps = null;
+                    this.pps = null;
+                    this.samples = []; // { data: Uint8Array, isSync: boolean }
+                }
+
+                // Parse AVCC decoderConfigurationRecord into SPS & PPS
+                parseAVCC(avccBytes) {
+                    if (!avccBytes || avccBytes.length < 8) return;
+                    let offset = 5;
+                    const numSps = avccBytes[offset++] & 0x1f;
+                    for (let i = 0; i < numSps; i++) {
+                        if (offset + 2 > avccBytes.length) break;
+                        const spsLen = (avccBytes[offset] << 8) | avccBytes[offset + 1];
+                        offset += 2;
+                        if (offset + spsLen <= avccBytes.length) {
+                            this.sps = avccBytes.slice(offset, offset + spsLen);
+                            offset += spsLen;
+                        }
+                    }
+                    if (offset < avccBytes.length) {
+                        const numPps = avccBytes[offset++];
+                        for (let i = 0; i < numPps; i++) {
+                            if (offset + 2 > avccBytes.length) break;
+                            const ppsLen = (avccBytes[offset] << 8) | avccBytes[offset + 1];
+                            offset += 2;
+                            if (offset + ppsLen <= avccBytes.length) {
+                                this.pps = avccBytes.slice(offset, offset + ppsLen);
+                                offset += ppsLen;
+                            }
+                        }
+                    }
+                }
+
+                // Split Annex-B byte stream into individual NAL units (without start codes)
+                splitAnnexBNALUs(buf) {
+                    const nalus = [];
+                    const len = buf.length;
+                    let i = 0;
+                    let naluStart = -1;
+
+                    while (i < len) {
+                        if (i + 3 < len && buf[i] === 0 && buf[i + 1] === 0 && buf[i + 2] === 0 && buf[i + 3] === 1) {
+                            if (naluStart >= 0 && i > naluStart) {
+                                nalus.push(buf.slice(naluStart, i));
+                            }
+                            i += 4;
+                            naluStart = i;
+                        } else if (i + 2 < len && buf[i] === 0 && buf[i + 1] === 0 && buf[i + 2] === 1) {
+                            if (naluStart >= 0 && i > naluStart) {
+                                nalus.push(buf.slice(naluStart, i));
+                            }
+                            i += 3;
+                            naluStart = i;
+                        } else {
+                            i++;
+                        }
+                    }
+                    if (naluStart >= 0 && len > naluStart) {
+                        nalus.push(buf.slice(naluStart, len));
+                    }
+                    return nalus;
+                }
+
+                // Convert Annex-B or AVCC chunk into 4-byte length-prefixed MP4 sample
+                addEncodedChunk(rawBytes, isKey, descriptionBytes) {
+                    if (descriptionBytes && descriptionBytes.byteLength > 0) {
+                        this.parseAVCC(new Uint8Array(descriptionBytes));
+                    }
+
+                    const isAnnexB = (rawBytes.length >= 4 && rawBytes[0] === 0 && rawBytes[1] === 0 && rawBytes[2] === 0 && rawBytes[3] === 1) ||
+                                     (rawBytes.length >= 3 && rawBytes[0] === 0 && rawBytes[1] === 0 && rawBytes[2] === 1);
+
+                    if (!isAnnexB) {
+                        // Already 4-byte length-prefixed AVCC
+                        this.samples.push({ data: rawBytes, isSync: !!isKey });
+                        return;
+                    }
+
+                    const nalus = this.splitAnnexBNALUs(rawBytes);
+                    const sliceNalus = [];
+                    let hasIdr = false;
+
+                    for (const nalu of nalus) {
+                        if (nalu.length === 0) continue;
+                        const nalType = nalu[0] & 0x1f;
+                        if (nalType === 7) {
+                            this.sps = nalu;
+                        } else if (nalType === 8) {
+                            this.pps = nalu;
+                        } else {
+                            if (nalType === 5) hasIdr = true;
+                            sliceNalus.push(nalu);
+                        }
+                    }
+
+                    if (sliceNalus.length === 0) return;
+
+                    let totalLen = 0;
+                    for (const n of sliceNalus) totalLen += 4 + n.length;
+                    const avccSample = new Uint8Array(totalLen);
+                    let ptr = 0;
+                    for (const n of sliceNalus) {
+                        const l = n.length;
+                        avccSample[ptr++] = (l >>> 24) & 0xff;
+                        avccSample[ptr++] = (l >>> 16) & 0xff;
+                        avccSample[ptr++] = (l >>> 8) & 0xff;
+                        avccSample[ptr++] = l & 0xff;
+                        avccSample.set(n, ptr);
+                        ptr += l;
+                    }
+
+                    this.samples.push({ data: avccSample, isSync: !!(isKey || hasIdr) });
+                }
+
+                // Build ISO-BMFF Box Helper
+                makeBox(typeStr, ...payloads) {
+                    let payloadLen = 0;
+                    for (const p of payloads) payloadLen += p.length;
+                    const totalLen = 8 + payloadLen;
+                    const box = new Uint8Array(totalLen);
+                    box[0] = (totalLen >>> 24) & 0xff;
+                    box[1] = (totalLen >>> 16) & 0xff;
+                    box[2] = (totalLen >>> 8) & 0xff;
+                    box[3] = totalLen & 0xff;
+                    box[4] = typeStr.charCodeAt(0);
+                    box[5] = typeStr.charCodeAt(1);
+                    box[6] = typeStr.charCodeAt(2);
+                    box[7] = typeStr.charCodeAt(3);
+                    let offset = 8;
+                    for (const p of payloads) {
+                        box.set(p, offset);
+                        offset += p.length;
+                    }
+                    return box;
+                }
+
+                u32(val) {
+                    return new Uint8Array([
+                        (val >>> 24) & 0xff,
+                        (val >>> 16) & 0xff,
+                        (val >>> 8) & 0xff,
+                        val & 0xff
+                    ]);
+                }
+
+                u16(val) {
+                    return new Uint8Array([(val >>> 8) & 0xff, val & 0xff]);
+                }
+
+                buildMP4Blob() {
+                    if (!this.sps || !this.pps || this.samples.length === 0) {
+                        throw new Error('Missing H.264 SPS/PPS headers or encoded frames.');
+                    }
+
+                    // 1. ftyp box ('isom', minor 512, compatible: isom, iso2, avc1, mp41)
+                    const ftyp = this.makeBox(
+                        'ftyp',
+                        new Uint8Array([0x69, 0x73, 0x6f, 0x6d]), // 'isom'
+                        this.u32(512),
+                        new Uint8Array([
+                            0x69, 0x73, 0x6f, 0x6d, // 'isom'
+                            0x69, 0x73, 0x6f, 0x32, // 'iso2'
+                            0x61, 0x76, 0x63, 0x31, // 'avc1'
+                            0x6d, 0x70, 0x34, 0x31  // 'mp41'
+                        ])
+                    );
+
+                    const totalDuration = this.samples.length * this.sampleDuration;
+
+                    // 2. mvhd (Movie Header Box, version 0)
+                    const mvhdPayload = new Uint8Array(100);
+                    const mvhdView = new DataView(mvhdPayload.buffer);
+                    mvhdView.setUint32(0, 0); // version + flags
+                    mvhdView.setUint32(4, 0); // creation_time
+                    mvhdView.setUint32(8, 0); // modification_time
+                    mvhdView.setUint32(12, this.timescale);
+                    mvhdView.setUint32(16, totalDuration);
+                    mvhdView.setUint32(20, 0x00010000); // rate 1.0
+                    mvhdView.setUint16(24, 0x0100);     // volume 1.0
+                    // Unity transformation matrix
+                    mvhdView.setUint32(36, 0x00010000);
+                    mvhdView.setUint32(52, 0x00010000);
+                    mvhdView.setUint32(68, 0x40000000);
+                    mvhdView.setUint32(96, 2); // next_track_ID
+                    const mvhd = this.makeBox('mvhd', mvhdPayload);
+
+                    // 3. tkhd (Track Header Box, version 0, flags = 3 enabled + in_movie)
+                    const tkhdPayload = new Uint8Array(84);
+                    const tkhdView = new DataView(tkhdPayload.buffer);
+                    tkhdView.setUint32(0, 0x00000003); // version 0, flags 3
+                    tkhdView.setUint32(12, 1); // track_ID = 1
+                    tkhdView.setUint32(20, totalDuration);
+                    tkhdView.setUint32(40, 0x00010000); // matrix a
+                    tkhdView.setUint32(56, 0x00010000); // matrix d
+                    tkhdView.setUint32(72, 0x40000000); // matrix w
+                    tkhdView.setUint32(76, this.width << 16);
+                    tkhdView.setUint32(80, this.height << 16);
+                    const tkhd = this.makeBox('tkhd', tkhdPayload);
+
+                    // 4. mdhd (Media Header Box)
+                    const mdhdPayload = new Uint8Array(24);
+                    const mdhdView = new DataView(mdhdPayload.buffer);
+                    mdhdView.setUint32(0, 0);
+                    mdhdView.setUint32(12, this.timescale);
+                    mdhdView.setUint32(16, totalDuration);
+                    mdhdView.setUint16(20, 0x55c4); // 'und' language
+                    const mdhd = this.makeBox('mdhd', mdhdPayload);
+
+                    // 5. hdlr (Handler Reference Box: 'vide')
+                    const hdlrName = new TextEncoder().encode('VideoHandler\0');
+                    const hdlrHeader = new Uint8Array(24);
+                    const hdlrView = new DataView(hdlrHeader.buffer);
+                    hdlrView.setUint32(8, 0x76696465); // 'vide'
+                    const hdlr = this.makeBox('hdlr', hdlrHeader, hdlrName);
+
+                    // 6. vmhd (Video Media Header Box, flags = 1)
+                    const vmhdPayload = new Uint8Array(12);
+                    vmhdPayload[3] = 1;
+                    const vmhd = this.makeBox('vmhd', vmhdPayload);
+
+                    // 7. dinf -> dref -> url
+                    const urlBox = this.makeBox('url ', new Uint8Array([0, 0, 0, 1]));
+                    const drefHeader = new Uint8Array(8);
+                    new DataView(drefHeader.buffer).setUint32(4, 1);
+                    const dref = this.makeBox('dref', drefHeader, urlBox);
+                    const dinf = this.makeBox('dinf', dref);
+
+                    // 8. avcC (AVC Decoder Configuration Record)
+                    const profileIdc = this.sps[1] || 0x42;
+                    const profileCompat = this.sps[2] || 0xc0;
+                    const levelIdc = this.sps[3] || 0x1e;
+                    const avcC = this.makeBox(
+                        'avcC',
+                        new Uint8Array([
+                            1,              // configurationVersion
+                            profileIdc,     // AVCProfileIndication
+                            profileCompat,  // profile_compatibility
+                            levelIdc,       // AVCLevelIndication
+                            0xff,           // lengthSizeMinusOne = 3 (4-byte lengths)
+                            0xe1            // numOfSequenceParameterSets = 1
+                        ]),
+                        this.u16(this.sps.length),
+                        this.sps,
+                        new Uint8Array([1]), // numOfPictureParameterSets = 1
+                        this.u16(this.pps.length),
+                        this.pps
+                    );
+
+                    // 9. avc1 Sample Entry -> stsd
+                    const avc1Header = new Uint8Array(78);
+                    const avc1View = new DataView(avc1Header.buffer);
+                    avc1View.setUint16(6, 1); // data_reference_index = 1
+                    avc1View.setUint16(24, this.width);
+                    avc1View.setUint16(26, this.height);
+                    avc1View.setUint32(28, 0x00480000); // 72 dpi horiz
+                    avc1View.setUint32(32, 0x00480000); // 72 dpi vert
+                    avc1View.setUint16(40, 1); // frame_count = 1
+                    avc1View.setUint16(74, 0x0018); // depth = 24
+                    avc1View.setInt16(76, -1); // pre_defined = -1
+                    const avc1 = this.makeBox('avc1', avc1Header, avcC);
+
+                    const stsdHeader = new Uint8Array(8);
+                    new DataView(stsdHeader.buffer).setUint32(4, 1);
+                    const stsd = this.makeBox('stsd', stsdHeader, avc1);
+
+                    // 10. stts (Decoding Time to Sample Box)
+                    const sttsPayload = new Uint8Array(16);
+                    const sttsView = new DataView(sttsPayload.buffer);
+                    sttsView.setUint32(4, 1); // entry_count = 1
+                    sttsView.setUint32(8, this.samples.length);
+                    sttsView.setUint32(12, this.sampleDuration);
+                    const stts = this.makeBox('stts', sttsPayload);
+
+                    // 11. stss (Sync Sample / Keyframe Box)
+                    const syncIndices = [];
+                    for (let i = 0; i < this.samples.length; i++) {
+                        if (this.samples[i].isSync || i === 0) syncIndices.push(i + 1);
+                    }
+                    const stssPayload = new Uint8Array(8 + syncIndices.length * 4);
+                    const stssView = new DataView(stssPayload.buffer);
+                    stssView.setUint32(4, syncIndices.length);
+                    syncIndices.forEach((sampleNum, idx) => {
+                        stssView.setUint32(8 + idx * 4, sampleNum);
+                    });
+                    const stss = this.makeBox('stss', stssPayload);
+
+                    // 12. stsc (Sample To Chunk Box: 1 chunk holding all samples)
+                    const stscPayload = new Uint8Array(20);
+                    const stscView = new DataView(stscPayload.buffer);
+                    stscView.setUint32(4, 1); // entry_count = 1
+                    stscView.setUint32(8, 1); // first_chunk = 1
+                    stscView.setUint32(12, this.samples.length); // samples_per_chunk
+                    stscView.setUint32(16, 1); // sample_description_index = 1
+                    const stsc = this.makeBox('stsc', stscPayload);
+
+                    // 13. stsz (Sample Size Box)
+                    const stszPayload = new Uint8Array(12 + this.samples.length * 4);
+                    const stszView = new DataView(stszPayload.buffer);
+                    stszView.setUint32(4, 0); // sample_size = 0 (variable)
+                    stszView.setUint32(8, this.samples.length);
+                    let mdatPayloadSize = 0;
+                    this.samples.forEach((s, idx) => {
+                        stszView.setUint32(12 + idx * 4, s.data.length);
+                        mdatPayloadSize += s.data.length;
+                    });
+                    const stsz = this.makeBox('stsz', stszPayload);
+
+                    // 14. stco (Chunk Offset Box — calculated after measuring moov size)
+                    const stcoPayload = new Uint8Array(12);
+                    const stcoView = new DataView(stcoPayload.buffer);
+                    stcoView.setUint32(4, 1); // entry_count = 1
+                    const stcoPlaceholder = this.makeBox('stco', stcoPayload);
+
+                    const stblMeasure = this.makeBox('stbl', stsd, stts, stss, stsc, stsz, stcoPlaceholder);
+                    const minfMeasure = this.makeBox('minf', vmhd, dinf, stblMeasure);
+                    const mdiaMeasure = this.makeBox('mdia', mdhd, hdlr, minfMeasure);
+                    const trakMeasure = this.makeBox('trak', tkhd, mdiaMeasure);
+                    const moovMeasure = this.makeBox('moov', mvhd, trakMeasure);
+
+                    // Exact byte offset where mdat payload begins
+                    const mdatDataOffset = ftyp.length + moovMeasure.length + 8;
+                    stcoView.setUint32(8, mdatDataOffset);
+                    const stco = this.makeBox('stco', stcoPayload);
+
+                    const stbl = this.makeBox('stbl', stsd, stts, stss, stsc, stsz, stco);
+                    const minf = this.makeBox('minf', vmhd, dinf, stbl);
+                    const mdia = this.makeBox('mdia', mdhd, hdlr, minf);
+                    const trak = this.makeBox('trak', tkhd, mdia);
+                    const moov = this.makeBox('moov', mvhd, trak);
+
+                    // 15. mdat header + sample chunks
+                    const mdatHeader = new Uint8Array(8);
+                    const mdatTotalLen = 8 + mdatPayloadSize;
+                    const mdatView = new DataView(mdatHeader.buffer);
+                    mdatView.setUint32(0, mdatTotalLen);
+                    mdatHeader[4] = 0x6d; // 'm'
+                    mdatHeader[5] = 0x64; // 'd'
+                    mdatHeader[6] = 0x61; // 'a'
+                    mdatHeader[7] = 0x74; // 't'
+
+                    const blobParts = [ftyp, moov, mdatHeader];
+                    for (const s of this.samples) {
+                        blobParts.push(s.data);
+                    }
+
+                    return new Blob(blobParts, { type: 'video/mp4' });
+                }
+            }
+
+            // =========================================================================
+            // PURE-JS BASELINE H.264 I-PCM FALLBACK ENCODER (FOR BROWSERS WITHOUT WEBCODECS)
+            // =========================================================================
+            class PureJSH264IPCMFallback {
+                constructor(width, height) {
+                    this.width = width;
+                    this.height = height;
+                    this.mbW = width >> 4;
+                    this.mbH = height >> 4;
+                }
+
+                writeExpGolombUE(writer, val) {
+                    const codeNum = val + 1;
+                    let bits = 0;
+                    let tmp = codeNum;
+                    while (tmp > 0) {
+                        bits++;
+                        tmp >>= 1;
+                    }
+                    for (let i = 0; i < bits - 1; i++) writer.writeBit(0);
+                    for (let i = bits - 1; i >= 0; i--) writer.writeBit((codeNum >>> i) & 1);
+                }
+
+                writeExpGolombSE(writer, val) {
+                    const codeNum = val <= 0 ? (-val << 1) : ((val << 1) - 1);
+                    this.writeExpGolombUE(writer, codeNum);
+                }
+
+                createBitWriter() {
+                    const bytes = [];
+                    let curByte = 0;
+                    let bitPos = 0;
+                    return {
+                        writeBit(b) {
+                            curByte = (curByte << 1) | (b & 1);
+                            bitPos++;
+                            if (bitPos === 8) {
+                                bytes.push(curByte);
+                                curByte = 0;
+                                bitPos = 0;
+                            }
+                        },
+                        writeBits(val, n) {
+                            for (let i = n - 1; i >= 0; i--) {
+                                this.writeBit((val >>> i) & 1);
+                            }
+                        },
+                        byteAlignZero() {
+                            while (bitPos !== 0) this.writeBit(0);
+                        },
+                        writeByteRaw(b) {
+                            bytes.push(b & 0xff);
+                        },
+                        writeTrailingBits() {
+                            this.writeBit(1);
+                            while (bitPos !== 0) this.writeBit(0);
+                        },
+                        toRBSPWithEmulationPrevention() {
+                            const out = [];
+                            let zeros = 0;
+                            for (let i = 0; i < bytes.length; i++) {
+                                const b = bytes[i];
+                                if (zeros === 2 && (b === 0 || b === 1 || b === 2 || b === 3)) {
+                                    out.push(0x03);
+                                    zeros = 0;
+                                }
+                                out.push(b);
+                                if (b === 0) zeros++;
+                                else zeros = 0;
+                            }
+                            return new Uint8Array(out);
+                        }
+                    };
+                }
+
+                getSPS() {
+                    const w = this.createBitWriter();
+                    w.writeBits(0x67, 8); // nal_unit_type = 7 (SPS), nal_ref_idc = 3
+                    w.writeBits(66, 8);   // profile_idc = 66 (Baseline)
+                    w.writeBits(0xc0, 8); // constraint_set0_flag=1, constraint_set1_flag=1
+                    w.writeBits(30, 8);   // level_idc = 30 (Level 3.0)
+                    this.writeExpGolombUE(w, 0); // seq_parameter_set_id = 0
+                    this.writeExpGolombUE(w, 0); // log2_max_frame_num_minus4 = 0
+                    this.writeExpGolombUE(w, 0); // pic_order_cnt_type = 0
+                    this.writeExpGolombUE(w, 0); // log2_max_pic_order_cnt_lsb_minus4 = 0
+                    this.writeExpGolombUE(w, 0); // max_num_ref_frames = 0
+                    w.writeBit(0); // gaps_in_frame_num_value_allowed_flag = 0
+                    this.writeExpGolombUE(w, this.mbW - 1); // pic_width_in_mbs_minus1
+                    this.writeExpGolombUE(w, this.mbH - 1); // pic_height_in_map_units_minus1
+                    w.writeBit(1); // frame_mbs_only_flag = 1
+                    w.writeBit(0); // direct_8x8_inference_flag = 0
+                    w.writeBit(0); // frame_cropping_flag = 0
+                    w.writeBit(0); // vui_parameters_present_flag = 0
+                    w.writeTrailingBits();
+                    return w.toRBSPWithEmulationPrevention();
+                }
+
+                getPPS() {
+                    const w = this.createBitWriter();
+                    w.writeBits(0x68, 8); // nal_unit_type = 8 (PPS), nal_ref_idc = 3
+                    this.writeExpGolombUE(w, 0); // pic_parameter_set_id = 0
+                    this.writeExpGolombUE(w, 0); // seq_parameter_set_id = 0
+                    w.writeBit(0); // entropy_coding_mode_flag = 0 (CAVLC)
+                    w.writeBit(0); // bottom_field_pic_order_in_frame_present_flag = 0
+                    this.writeExpGolombUE(w, 0); // num_slice_groups_minus1 = 0
+                    this.writeExpGolombUE(w, 0); // num_ref_idx_l0_default_active_minus1 = 0
+                    this.writeExpGolombUE(w, 0); // num_ref_idx_l1_default_active_minus1 = 0
+                    w.writeBit(0); // weighted_pred_flag = 0
+                    w.writeBits(0, 2); // weighted_bipred_idc = 0
+                    this.writeExpGolombSE(w, 0); // pic_init_qp_minus26 = 0
+                    this.writeExpGolombSE(w, 0); // pic_init_qs_minus26 = 0
+                    this.writeExpGolombSE(w, 0); // chroma_qp_index_offset = 0
+                    w.writeBit(0); // deblocking_filter_control_present_flag = 0
+                    w.writeBit(0); // constrained_intra_pred_flag = 0
+                    w.writeBit(0); // redundant_pic_cnt_present_flag = 0
+                    w.writeTrailingBits();
+                    return w.toRBSPWithEmulationPrevention();
+                }
+
+                encodeIDRFrame(rgbaData, frameIdx) {
+                    const w = this.createBitWriter();
+                    w.writeBits(0x65, 8); // nal_unit_type = 5 (IDR Slice), nal_ref_idc = 3
+                    this.writeExpGolombUE(w, 0); // first_mb_in_slice = 0
+                    this.writeExpGolombUE(w, 7); // slice_type = 7 (I slice)
+                    this.writeExpGolombUE(w, 0); // pic_parameter_set_id = 0
+                    w.writeBits(0, 4); // frame_num = 0 (IDR always 0)
+                    this.writeExpGolombUE(w, frameIdx & 0xffff); // idr_pic_id
+                    w.writeBits(0, 4); // pic_order_cnt_lsb = 0
+                    w.writeBit(0); // no_output_of_prior_pics_flag = 0
+                    w.writeBit(0); // long_term_reference_flag = 0
+                    this.writeExpGolombSE(w, 0); // slice_qp_delta = 0
+
+                    const stride = this.width * 4;
+                    for (let mby = 0; mby < this.mbH; mby++) {
+                        for (let mbx = 0; mbx < this.mbW; mbx++) {
+                            // mb_type = 25 (I_PCM in I-slice)
+                            this.writeExpGolombUE(w, 25);
+                            w.byteAlignZero();
+
+                            const baseX = mbx * 16;
+                            const baseY = mby * 16;
+
+                            // 256 Luma (Y) samples
+                            for (let y = 0; y < 16; y++) {
+                                const rowOff = (baseY + y) * stride + baseX * 4;
+                                for (let x = 0; x < 16; x++) {
+                                    const p = rowOff + x * 4;
+                                    const r = rgbaData[p];
+                                    const g = rgbaData[p + 1];
+                                    const b = rgbaData[p + 2];
+                                    const Y = Math.max(16, Math.min(235, ((66 * r + 129 * g + 25 * b + 128) >> 8) + 16));
+                                    w.writeByteRaw(Y);
+                                }
+                            }
+
+                            // 64 Cb samples (4:2:0 subsampled)
+                            for (let y = 0; y < 16; y += 2) {
+                                const rowOff = (baseY + y) * stride + baseX * 4;
+                                for (let x = 0; x < 16; x += 2) {
+                                    const p = rowOff + x * 4;
+                                    const r = rgbaData[p];
+                                    const g = rgbaData[p + 1];
+                                    const b = rgbaData[p + 2];
+                                    const Cb = Math.max(16, Math.min(240, ((-38 * r - 74 * g + 112 * b + 128) >> 8) + 128));
+                                    w.writeByteRaw(Cb);
+                                }
+                            }
+
+                            // 64 Cr samples (4:2:0 subsampled)
+                            for (let y = 0; y < 16; y += 2) {
+                                const rowOff = (baseY + y) * stride + baseX * 4;
+                                for (let x = 0; x < 16; x += 2) {
+                                    const p = rowOff + x * 4;
+                                    const r = rgbaData[p];
+                                    const g = rgbaData[p + 1];
+                                    const b = rgbaData[p + 2];
+                                    const Cr = Math.max(16, Math.min(240, ((112 * r - 94 * g - 18 * b + 128) >> 8) + 128));
+                                    w.writeByteRaw(Cr);
+                                }
+                            }
+                        }
+                    }
+
+                    w.writeTrailingBits();
+                    const rbsp = w.toRBSPWithEmulationPrevention();
+                    const sample = new Uint8Array(4 + rbsp.length);
+                    sample[0] = (rbsp.length >>> 24) & 0xff;
+                    sample[1] = (rbsp.length >>> 16) & 0xff;
+                    sample[2] = (rbsp.length >>> 8) & 0xff;
+                    sample[3] = rbsp.length & 0xff;
+                    sample.set(rbsp, 4);
+                    return sample;
+                }
+            }
+
+            // =========================================================================
+            // PURE-JS LZW GIF89a ENCODER (FIXED-STEP, ZERO FRAME DROP)
+            // =========================================================================
+            async function encodeAnimatedGIFAsync(frames, gifW, gifH, delayCs, onProgress) {
+                const bytes = [];
+                const writeStr = (s) => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
+                const writeU16 = (v) => { bytes.push(v & 0xff, (v >> 8) & 0xff); };
+
+                const palette = new Uint8Array(256 * 3);
+                let idx = 0;
+                for (let r = 0; r < 6; r++) {
+                    for (let g = 0; g < 6; g++) {
+                        for (let b = 0; b < 6; b++) {
+                            palette[idx++] = r * 51;
+                            palette[idx++] = g * 51;
+                            palette[idx++] = b * 51;
+                        }
+                    }
+                }
+                for (let i = 0; i < 40; i++) {
+                    const v = Math.round((i / 39) * 255);
+                    palette[idx++] = v;
+                    palette[idx++] = v;
+                    palette[idx++] = v;
+                }
+
+                writeStr('GIF89a');
+                writeU16(gifW);
+                writeU16(gifH);
+                bytes.push(0xf7, 0x00, 0x00);
+                for (let i = 0; i < palette.length; i++) bytes.push(palette[i]);
+
+                // Netscape 2.0 Infinite Loop Application Extension
+                bytes.push(0x21, 0xff, 0x0b);
+                writeStr('NETSCAPE2.0');
+                bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+                const quantizeFrame = (rgba) => {
+                    const out = new Uint8Array(gifW * gifH);
+                    for (let i = 0, p = 0; i < out.length; i++, p += 4) {
+                        const r = rgba[p];
+                        const g = rgba[p + 1];
+                        const b = rgba[p + 2];
+                        const maxC = Math.max(r, g, b);
+                        const minC = Math.min(r, g, b);
+                        if (maxC - minC < 14) {
+                            const lum = Math.round(((r + g + b) / 3 / 255) * 39);
+                            out[i] = 216 + lum;
+                        } else {
+                            const ri = Math.round(r / 51);
+                            const gi = Math.round(g / 51);
+                            const bi = Math.round(b / 51);
+                            out[i] = ri * 36 + gi * 6 + bi;
+                        }
+                    }
+                    return out;
+                };
+
+                const lzwEncode = (indexedPixels) => {
+                    const minCodeSize = 8;
+                    const clearCode = 1 << minCodeSize;
+                    const eoiCode = clearCode + 1;
+                    const subBytes = [];
+                    let bitBuf = 0;
+                    let bitCnt = 0;
+
+                    const emit = (code, size) => {
+                        bitBuf |= code << bitCnt;
+                        bitCnt += size;
+                        while (bitCnt >= 8) {
+                            subBytes.push(bitBuf & 0xff);
+                            bitBuf >>= 8;
+                            bitCnt -= 8;
+                        }
+                    };
+
+                    let codeSize = minCodeSize + 1;
+                    let nextCode = eoiCode + 1;
+                    const dict = new Map();
+
+                    emit(clearCode, codeSize);
+                    let prefix = indexedPixels[0];
+
+                    for (let i = 1; i < indexedPixels.length; i++) {
+                        const k = indexedPixels[i];
+                        const key = (prefix << 8) | k;
+                        const found = dict.get(key);
+                        if (found !== undefined) {
+                            prefix = found;
+                        } else {
+                            emit(prefix, codeSize);
+                            if (nextCode < 4096) {
+                                dict.set(key, nextCode++);
+                                if (nextCode > (1 << codeSize) && codeSize < 12) {
+                                    codeSize++;
+                                }
+                            } else {
+                                emit(clearCode, codeSize);
+                                dict.clear();
+                                codeSize = minCodeSize + 1;
+                                nextCode = eoiCode + 1;
+                            }
+                            prefix = k;
+                        }
+                    }
+                    emit(prefix, codeSize);
+                    emit(eoiCode, codeSize);
+                    if (bitCnt > 0) subBytes.push(bitBuf & 0xff);
+
+                    bytes.push(minCodeSize);
+                    for (let i = 0; i < subBytes.length; i += 255) {
+                        const chunkLen = Math.min(255, subBytes.length - i);
+                        bytes.push(chunkLen);
+                        for (let j = 0; j < chunkLen; j++) bytes.push(subBytes[i + j]);
+                    }
+                    bytes.push(0x00);
+                };
+
+                for (let f = 0; f < frames.length; f++) {
+                    if (exportCancelled) return null;
+                    bytes.push(0x21, 0xf9, 0x04, 0x00);
+                    writeU16(delayCs);
+                    bytes.push(0x00, 0x00);
+
+                    bytes.push(0x2c);
+                    writeU16(0);
+                    writeU16(0);
+                    writeU16(gifW);
+                    writeU16(gifH);
+                    bytes.push(0x00);
+
+                    const indexed = quantizeFrame(frames[f]);
+                    lzwEncode(indexed);
+
+                    if (onProgress && f % 4 === 0) {
+                        onProgress(f + 1, frames.length);
+                        await new Promise(r => setTimeout(r, 0));
+                    }
+                }
+
+                bytes.push(0x3b);
+                return new Blob([new Uint8Array(bytes)], { type: 'image/gif' });
+            }
+
+            // =========================================================================
+            // EXPORT MODAL & DETERMINISTIC H.264 MP4 / GIF DISPATCHER
+            // =========================================================================
+            const exportModal = document.getElementById('exportModal');
+            const exportModalTitle = document.getElementById('exportModalTitle');
+            const exportSubtitleText = document.getElementById('exportSubtitleText');
+            const exportProgressBar = document.getElementById('exportProgressBar');
+            const exportStatusText = document.getElementById('exportStatusText');
+            const exportFallbackBox = document.getElementById('exportFallbackBox');
+            const exportFallbackLink = document.getElementById('exportFallbackLink');
+            const shareExportBtn = document.getElementById('shareExportBtn');
+            const cancelExportBtn = document.getElementById('cancelExportBtn');
+            const closeExportModalBtn = document.getElementById('closeExportModalBtn');
+
+            function closeExportModal() {
+                exportModal.classList.add('hidden');
+                exportModal.classList.remove('flex');
+                exportProgressBar.style.width = '0%';
+                exportFallbackBox.classList.add('hidden');
+                exportFallbackBox.classList.remove('flex');
+                cancelExportBtn.classList.remove('hidden');
+            }
+
+            cancelExportBtn.addEventListener('click', () => {
+                exportCancelled = true;
+                isExporting = false;
+                closeExportModal();
+            });
+
+            closeExportModalBtn.addEventListener('click', closeExportModal);
+
+            shareExportBtn.addEventListener('click', async () => {
+                if (!lastExportBlob || !navigator.share) return;
+                try {
+                    const file = new File([lastExportBlob], lastExportFilename, { type: lastExportBlob.type });
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            files: [file],
+                            title: 'North Pole FX Live Wallpaper'
+                        });
+                    }
+                } catch (_) {}
+            });
+
+            function finalizeDownload(blob, filename, formatLabel) {
+                if (lastExportBlobUrl) {
+                    URL.revokeObjectURL(lastExportBlobUrl);
+                }
+                const url = URL.createObjectURL(blob);
+                lastExportBlobUrl = url;
+                lastExportBlob = blob;
+                lastExportFilename = filename;
+
+                exportProgressBar.style.width = '100%';
+                exportModalTitle.innerText = 'Export Complete';
+                exportSubtitleText.innerText = `${formatLabel} ready (${(blob.size / (1024 * 1024)).toFixed(2)} MB)`;
+                exportStatusText.innerText = `Ready: ${filename}`;
+
+                exportFallbackLink.href = url;
+                exportFallbackLink.download = filename;
+                exportFallbackLink.innerText = `Save / Download ${filename}`;
+                exportFallbackBox.classList.remove('hidden');
+                exportFallbackBox.classList.add('flex');
+                cancelExportBtn.classList.add('hidden');
+
+                // Show native mobile share button if supported (great for sending directly to WhatsApp/Messages)
+                if (navigator.share && navigator.canShare) {
+                    const testFile = new File([blob], filename, { type: blob.type });
+                    if (navigator.canShare({ files: [testFile] })) {
+                        shareExportBtn.classList.remove('hidden');
+                        shareExportBtn.classList.add('flex');
+                    } else {
+                        shareExportBtn.classList.add('hidden');
+                    }
+                }
+
+                // Trigger automatic browser download
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    if (a.parentNode) a.parentNode.removeChild(a);
+                }, 250);
+            }
+
+            async function findSupportedH264Config(targetW, targetH, fps, bitrate) {
+                if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') {
+                    return null;
+                }
+                const codecCandidates = [
+                    'avc1.42001E', // Baseline Profile Level 3.0 (Universal iOS + Android)
+                    'avc1.42E01E', // Constrained Baseline Profile Level 3.0
+                    'avc1.42001F', // Baseline Profile Level 3.1
+                    'avc1.42E01F', // Constrained Baseline Profile Level 3.1
+                    'avc1.4D001F'  // Main Profile Level 3.1
+                ];
+                for (const codec of codecCandidates) {
+                    try {
+                        const support = await VideoEncoder.isConfigSupported({
+                            codec,
+                            width: targetW,
+                            height: targetH,
+                            bitrate,
+                            framerate: fps,
+                            avc: { format: 'avc' }
+                        });
+                        if (support && support.supported) {
+                            return support.config;
+                        }
+                    } catch (_) {}
+                }
+                return null;
+            }
+
+            async function triggerExport() {
+                if (isExporting) return;
+
+                isExporting = true;
+                exportCancelled = false;
+
+                const formatChoice = document.getElementById('exportFormat').value;
+                const durationSec = parseInt(document.getElementById('exportDuration').value, 10);
+                const qualityChoice = document.getElementById('exportQuality').value;
+
+                exportModalTitle.innerText = formatChoice === 'gif' ? 'Building Animated GIF' : 'Building Phone H.264 MP4';
+                exportModal.classList.remove('hidden');
+                exportModal.classList.add('flex');
+                exportFallbackBox.classList.add('hidden');
+                exportFallbackBox.classList.remove('flex');
+                shareExportBtn.classList.add('hidden');
+                cancelExportBtn.classList.remove('hidden');
+                cancelExportBtn.innerText = 'Cancel Export';
+                exportProgressBar.style.width = '2%';
+
+                const origW = width;
+                const origH = height;
+
+                try {
+                    // ==================================================
+                    // OPTION A: DETERMINISTIC ANIMATED GIF (.gif)
+                    // ==================================================
+                    if (formatChoice === 'gif') {
+                        const fps = 20;
+                        const totalFrames = durationSec * fps;
+                        const gifW = qualityChoice === 'high' ? 320 : 240;
+                        const gifH = Math.round((origH / origW) * gifW);
+
+                        exportSubtitleText.innerText = `Capturing ${totalFrames} deterministic frames at ${fps} FPS...`;
+
+                        const captureCanvas = document.createElement('canvas');
+                        captureCanvas.width = gifW;
+                        captureCanvas.height = gifH;
+                        const cCtx = captureCanvas.getContext('2d', { willReadFrequently: true });
+
+                        const frames = [];
+                        const dtScale = 60 / fps;
+
+                        for (let f = 0; f < totalFrames; f++) {
+                            if (exportCancelled) {
+                                isExporting = false;
+                                return;
+                            }
+                            renderSingleFrame(dtScale);
+                            cCtx.drawImage(canvas, 0, 0, gifW, gifH);
+                            frames.push(cCtx.getImageData(0, 0, gifW, gifH).data);
+
+                            const pct = Math.round(((f + 1) / totalFrames) * 65);
+                            exportProgressBar.style.width = `${pct}%`;
+                            exportStatusText.innerText = `Rendering frame ${f + 1} / ${totalFrames}...`;
+                            await new Promise(r => setTimeout(r, 0));
+                        }
+
+                        exportSubtitleText.innerText = 'Encoding LZW GIF89a container...';
+                        const gifBlob = await encodeAnimatedGIFAsync(
+                            frames,
+                            gifW,
+                            gifH,
+                            Math.round(100 / fps),
+                            (done, total) => {
+                                const pct = 65 + Math.round((done / total) * 33);
+                                exportProgressBar.style.width = `${pct}%`;
+                                exportStatusText.innerText = `Encoding GIF frame ${done} / ${total}...`;
+                            }
+                        );
+
+                        if (!gifBlob || exportCancelled) {
+                            isExporting = false;
+                            return;
+                        }
+
+                        isExporting = false;
+                        finalizeDownload(gifBlob, `north-pole-wallpaper-${durationSec}s.gif`, 'Animated GIF');
+                        return;
+                    }
+
+                    // ==================================================
+                    // OPTION B: UNIVERSAL PHONE BASELINE H.264 MP4 (.mp4)
+                    // ==================================================
+                    const fps = 30;
+                    const totalFrames = durationSec * fps;
+                    const dtScale = 60 / fps; // Exact 1/30s simulation step per frame
+
+                    // Macroblock-aligned 16px dimensions (e.g. 368x784 or 544x1168) for 100% compatibility
+                    const rawW = qualityChoice === 'high' ? 544 : 368;
+                    const rawH = Math.round((origH / origW) * rawW);
+                    const targetW = Math.max(16, Math.round(rawW / 16) * 16);
+                    const targetH = Math.max(16, Math.round(rawH / 16) * 16);
+                    const bitrate = qualityChoice === 'high' ? 3200000 : 1800000;
+
+                    width = canvas.width = targetW;
+                    height = canvas.height = targetH;
+                    initSnow();
+                    initSmoke();
+
+                    const muxer = new BaselineH264MP4Muxer(targetW, targetH, fps);
+                    const h264Config = await findSupportedH264Config(targetW, targetH, fps, bitrate);
+
+                    if (h264Config) {
+                        // Hardware / WebCodecs Baseline H.264 Encoding Path
+                        exportSubtitleText.innerText = `Encoding ${durationSec}s Baseline H.264 MP4 (${targetW}×${targetH} @ 30fps)...`;
+
+                        let encoderError = null;
+                        const encoder = new VideoEncoder({
+                            output: (chunk, metadata) => {
+                                const chunkData = new Uint8Array(chunk.byteLength);
+                                chunk.copyTo(chunkData);
+                                const desc = metadata && metadata.decoderConfig ? metadata.decoderConfig.description : null;
+                                muxer.addEncodedChunk(chunkData, chunk.type === 'key', desc);
+                            },
+                            error: (err) => {
+                                encoderError = err;
+                            }
+                        });
+
+                        encoder.configure(h264Config);
+
+                        const frameDurationUs = Math.round(1000000 / fps);
+                        for (let f = 0; f < totalFrames; f++) {
+                            if (exportCancelled || encoderError) break;
+
+                            renderSingleFrame(dtScale);
+
+                            const timestampUs = f * frameDurationUs;
+                            const videoFrame = new VideoFrame(canvas, {
+                                timestamp: timestampUs,
+                                duration: frameDurationUs
+                            });
+
+                            // Force IDR keyframe every 1 second (30 frames) for instant seeking & playback
+                            encoder.encode(videoFrame, { keyFrame: f % fps === 0 });
+                            videoFrame.close();
+
+                            if (encoder.encodeQueueSize > 8) {
+                                await encoder.flush();
+                            }
+
+                            const pct = Math.min(92, Math.round(((f + 1) / totalFrames) * 92));
+                            exportProgressBar.style.width = `${pct}%`;
+                            exportStatusText.innerText = `Encoding H.264 frame ${f + 1} / ${totalFrames}...`;
+                            await new Promise(r => setTimeout(r, 0));
+                        }
+
+                        if (exportCancelled) {
+                            try { encoder.close(); } catch (_) {}
+                            width = canvas.width = origW;
+                            height = canvas.height = origH;
+                            initSnow();
+                            initSmoke();
+                            isExporting = false;
+                            return;
+                        }
+
+                        if (encoderError) {
+                            try { encoder.close(); } catch (_) {}
+                            throw encoderError;
+                        }
+
+                        exportStatusText.innerText = 'Flushing H.264 stream & writing MP4 atoms...';
+                        await encoder.flush();
+                        encoder.close();
+                    } else {
+                        // Pure-JS Baseline H.264 I-PCM Fallback Path (when WebCodecs H.264 is unavailable)
+                        const fallbackW = 240; // 15 macroblocks wide
+                        const fallbackH = Math.max(16, Math.round(((origH / origW) * fallbackW) / 16) * 16);
+                        width = canvas.width = fallbackW;
+                        height = canvas.height = fallbackH;
+                        initSnow();
+                        initSmoke();
+
+                        const fallbackMuxer = new BaselineH264MP4Muxer(fallbackW, fallbackH, 15);
+                        const ipcm = new PureJSH264IPCMFallback(fallbackW, fallbackH);
+                        fallbackMuxer.sps = ipcm.getSPS();
+                        fallbackMuxer.pps = ipcm.getPPS();
+
+                        const fbFps = 15;
+                        const fbTotalFrames = durationSec * fbFps;
+                        const fbDtScale = 60 / fbFps;
+
+                        exportSubtitleText.innerText = `Encoding ${durationSec}s Baseline H.264 MP4 (${fallbackW}×${fallbackH})...`;
+
+                        for (let f = 0; f < fbTotalFrames; f++) {
+                            if (exportCancelled) {
+                                width = canvas.width = origW;
+                                height = canvas.height = origH;
+                                initSnow();
+                                initSmoke();
+                                isExporting = false;
+                                return;
+                            }
+                            renderSingleFrame(fbDtScale);
+                            const imgData = ctx.getImageData(0, 0, fallbackW, fallbackH).data;
+                            const sample = ipcm.encodeIDRFrame(imgData, f);
+                            fallbackMuxer.samples.push({ data: sample, isSync: true });
+
+                            const pct = Math.min(94, Math.round(((f + 1) / fbTotalFrames) * 94));
+                            exportProgressBar.style.width = `${pct}%`;
+                            exportStatusText.innerText = `Encoding Baseline H.264 frame ${f + 1} / ${fbTotalFrames}...`;
+                            await new Promise(r => setTimeout(r, 0));
+                        }
+
+                        const mp4BlobFallback = fallbackMuxer.buildMP4Blob();
+                        width = canvas.width = origW;
+                        height = canvas.height = origH;
+                        initSnow();
+                        initSmoke();
+                        isExporting = false;
+                        finalizeDownload(
+                            mp4BlobFallback,
+                            `north-pole-wallpaper-${durationSec}s.mp4`,
+                            'Baseline H.264 MP4'
+                        );
+                        return;
+                    }
+
+                    const mp4Blob = muxer.buildMP4Blob();
+
+                    // Restore interactive canvas dimensions
+                    width = canvas.width = origW;
+                    height = canvas.height = origH;
+                    initSnow();
+                    initSmoke();
+
+                    isExporting = false;
+                    finalizeDownload(
+                        mp4Blob,
+                        `north-pole-wallpaper-${durationSec}s.mp4`,
+                        'Baseline H.264 MP4'
+                    );
+                } catch (err) {
+                    width = canvas.width = origW;
+                    height = canvas.height = origH;
+                    initSnow();
+                    initSmoke();
+                    isExporting = false;
+                    exportModalTitle.innerText = 'Export Notice';
+                    exportStatusText.innerText = err.message || 'Export failed';
+                    cancelExportBtn.innerText = 'Close';
+                }
+            }
+
+            document.getElementById('exportVideoBtn').addEventListener('click', triggerExport);
+            document.getElementById('panelExportBtn').addEventListener('click', triggerExport);
+
+            // Reset All Settings
+            document.getElementById('resetDefaultsBtn').addEventListener('click', () => {
+                toggleFairyLights.checked = true;
+                setPlaceBulbMode(false);
+                fairyColorMode.value = 'multicolor';
+                updateColorPickerVisibility();
+                setWireMode(true);
+                fairyPattern.value = 'twinkle';
+                fairySpeed.value = '1.0';
+                fairySize.value = '1.0';
+                fairyGlow.value = '100';
+                fairySag.value = '22';
+
+                toggleAurora.checked = true;
+                auroraIntensity.value = '60';
+                toggleParallax.checked = true;
+
+                toggleWater.checked = true;
+                waterLevel.value = '22';
+                waterWave.value = '1.0';
+                waterShimmer.value = '55';
+
+                toggleSnow.checked = true;
+                snowBackCount.value = '180';
+                snowMidCount.value = '130';
+                snowForeCount.value = '45';
+                snowSpeed.value = '0.35';
+
+                toggleSmoke.checked = true;
+                smokeSpeed.value = '0.35';
+
+                toggleGlow.checked = true;
+                toggleLockUI.checked = true;
+                lockscreenOverlay.classList.remove('opacity-0');
+
+                document.getElementById('fairySpeedVal').innerText = '1.0x';
+                document.getElementById('fairySizeVal').innerText = '1.0x';
+                document.getElementById('fairyGlowVal').innerText = '100%';
+                document.getElementById('fairySagVal').innerText = '22px';
+                document.getElementById('auroraIntensityVal').innerText = '60%';
+                document.getElementById('waterLevelVal').innerText = '22%';
+                document.getElementById('waterWaveVal').innerText = '1.0x';
+                document.getElementById('waterShimmerVal').innerText = '55%';
+                document.getElementById('snowBackCountVal').innerText = '180';
+                document.getElementById('snowMidCountVal').innerText = '130';
+                document.getElementById('snowForeCountVal').innerText = '45';
+                document.getElementById('snowSpeedVal').innerText = '0.35x';
+                document.getElementById('smokeSpeedVal').innerText = '0.35x';
+
+                anchors = defaultAnchors();
+                selectedAnchorId = null;
+                updateSelectionUI();
+
+                renderAnchorHandles();
+                initSnow();
+                initSmoke();
+            });
+
+            // Initialize & start animation loop immediately
+            handleResize();
+            renderAnchorHandles();
+            animate();
+        })();
+    </script>
+</body>
+</html>
