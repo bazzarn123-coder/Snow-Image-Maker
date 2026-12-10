@@ -156,7 +156,7 @@
                 </svg>
                 <span>Upload</span>
             </button>
-            <input type="file" id="imageInput" accept="image/*" class="hidden">
+            <input type="file" id="imageInput" accept="image/*,video/mp4,.mp4,.gif" class="hidden">
 
             <!-- Restore Default Village -->
             <button type="button" id="defaultSceneBtn" title="Restore Default North Pole Village" class="glass-button px-2 py-1.5 rounded-xl text-slate-200 hover:text-white items-center gap-1 text-[11px] font-medium hidden">
@@ -231,8 +231,8 @@
                         <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
                     </svg>
                 </div>
-                <p class="font-bold text-sm text-emerald-100">Drop Photo to Set Wallpaper</p>
-                <p class="text-[11px] text-emerald-300/80 mt-1">Supports PNG, JPG, WEBP</p>
+                <p class="font-bold text-sm text-emerald-100">Drop Media to Set Wallpaper</p>
+                <p class="text-[11px] text-emerald-300/80 mt-1">Supports images, animated GIF and MP4 video</p>
             </div>
 
             <!-- Interactive Live Canvas Container -->
@@ -930,28 +930,77 @@
             // ==========================================
             const imageInput = document.getElementById('imageInput');
             const defaultSceneBtn = document.getElementById('defaultSceneBtn');
+            let sceneMediaElement = null;
+            let sceneMediaObjectUrl = null;
 
             document.getElementById('uploadTriggerBtn').addEventListener('click', () => {
                 imageInput.click();
             });
 
-            function handleFileSelect(file) {
-                if (file && file.type.startsWith('image/')) {
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        const img = new Image();
-                        img.onload = () => {
-                            offscreenSceneCanvas.width = img.naturalWidth || 1080;
-                            offscreenSceneCanvas.height = img.naturalHeight || 1920;
-                            sceneCtx.clearRect(0, 0, offscreenSceneCanvas.width, offscreenSceneCanvas.height);
-                            sceneCtx.drawImage(img, 0, 0, offscreenSceneCanvas.width, offscreenSceneCanvas.height);
-                            defaultSceneBtn.classList.remove('hidden');
-                            defaultSceneBtn.classList.add('flex');
-                        };
-                        img.src = e.target.result;
-                    };
-                    reader.readAsDataURL(file);
+            function clearSceneMedia() {
+                if (sceneMediaElement && sceneMediaElement.tagName === 'VIDEO') {
+                    sceneMediaElement.pause();
+                    sceneMediaElement.removeAttribute('src');
+                    sceneMediaElement.load();
                 }
+                sceneMediaElement = null;
+                if (sceneMediaObjectUrl) {
+                    URL.revokeObjectURL(sceneMediaObjectUrl);
+                    sceneMediaObjectUrl = null;
+                }
+            }
+
+            function showCustomScene() {
+                defaultSceneBtn.classList.remove('hidden');
+                defaultSceneBtn.classList.add('flex');
+            }
+
+            function handleFileSelect(file) {
+                if (!file) return;
+
+                const isVideo = file.type === 'video/mp4' || /\\.mp4$/i.test(file.name || '');
+                const isImage = file.type.startsWith('image/') || /\\.gif$/i.test(file.name || '');
+                if (!isVideo && !isImage) {
+                    alert('Please choose an image, animated GIF or MP4 video.');
+                    return;
+                }
+
+                clearSceneMedia();
+                sceneMediaObjectUrl = URL.createObjectURL(file);
+
+                if (isVideo) {
+                    const video = document.createElement('video');
+                    video.muted = true;
+                    video.loop = true;
+                    video.autoplay = true;
+                    video.playsInline = true;
+                    video.preload = 'auto';
+                    video.addEventListener('loadeddata', () => {
+                        sceneMediaElement = video;
+                        showCustomScene();
+                        video.play().catch(() => {
+                            // Some browsers require a user gesture before playback.
+                        });
+                    }, { once: true });
+                    video.addEventListener('error', () => {
+                        clearSceneMedia();
+                        alert('This MP4 could not be played by your browser. Try an H.264 MP4 file.');
+                    }, { once: true });
+                    video.src = sceneMediaObjectUrl;
+                    video.load();
+                    return;
+                }
+
+                const img = new Image();
+                img.onload = () => {
+                    sceneMediaElement = img;
+                    showCustomScene();
+                };
+                img.onerror = () => {
+                    clearSceneMedia();
+                    alert('This image or GIF could not be loaded.');
+                };
+                img.src = sceneMediaObjectUrl;
             }
 
             imageInput.addEventListener('change', (e) => {
@@ -961,6 +1010,7 @@
             });
 
             defaultSceneBtn.addEventListener('click', () => {
+                clearSceneMedia();
                 renderDefaultSceneToOffscreen();
                 defaultSceneBtn.classList.add('hidden');
                 defaultSceneBtn.classList.remove('flex');
@@ -1846,7 +1896,11 @@
                 const drawH = height * overscale;
                 const drawX = (width - drawW) / 2 + currentOffsetX;
                 const drawY = (height - drawH) / 2 + currentOffsetY;
-                ctx.drawImage(offscreenSceneCanvas, drawX, drawY, drawW, drawH);
+                const activeScene = sceneMediaElement &&
+                    (sceneMediaElement.tagName === 'VIDEO'
+                        ? sceneMediaElement.readyState >= 2
+                        : sceneMediaElement.complete);
+                ctx.drawImage(activeScene ? sceneMediaElement : offscreenSceneCanvas, drawX, drawY, drawW, drawH);
 
                 // 2. Aurora Borealis Ribbons
                 drawAuroraBorealis(currentOffsetX, currentOffsetY, dtScale);
