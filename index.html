@@ -486,63 +486,43 @@
                 </div>
             </details>
 
-            <!-- 3. AURORA BOREALIS -->
-            <details class="group rounded-xl bg-slate-900/65 border border-slate-800 p-2.5">
-                <summary class="flex items-center justify-between cursor-pointer font-medium text-xs text-slate-200">
-                    <span>Aurora Borealis</span>
-                    <svg class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="6 9 12 15 18 9"/>
-                    </svg>
-                </summary>
-                <div class="space-y-2.5 pt-2 text-xs">
-                    <div class="flex items-center justify-between">
-                        <span>Enable Northern Lights</span>
-                        <input type="checkbox" id="toggleAurora" checked class="w-3.5 h-3.5 accent-emerald-400 rounded cursor-pointer">
-                    </div>
-                    <div class="space-y-1">
-                        <div class="flex justify-between text-[10px] text-slate-400">
-                            <span>Ribbon Intensity</span>
-                            <span id="auroraIntensityVal">60%</span>
-                        </div>
-                        <input type="range" id="auroraIntensity" min="10" max="100" value="60" class="w-full accent-emerald-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
-                    </div>
-                </div>
-            </details>
+            <!-- Aurora controls retained internally for compatibility; Aurora UI and rendering are removed. -->
+            <div class="hidden" aria-hidden="true">
+                <input type="checkbox" id="toggleAurora">
+                <input type="range" id="auroraIntensity" min="10" max="100" value="60">
+                <span id="auroraIntensityVal">60%</span>
+            </div>
 
-            <!-- 4. WATER RIPPLE & SHIMMER -->
+            <!-- 4. SIMPLE WATER REFLECTION -->
             <details class="group rounded-xl bg-slate-900/65 border border-slate-800 p-2.5">
                 <summary class="flex items-center justify-between cursor-pointer font-medium text-xs text-slate-200">
-                    <span>Transparent Water Ripple &amp; Shimmer</span>
+                    <span>Water Reflection</span>
                     <svg class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <polyline points="6 9 12 15 18 9"/>
                     </svg>
                 </summary>
-                <div class="space-y-2.5 pt-2 text-xs">
-                    <div class="flex items-center justify-between">
-                        <span>Enable Water Ripple</span>
-                        <input type="checkbox" id="toggleWater" checked class="w-3.5 h-3.5 accent-cyan-500 rounded cursor-pointer">
-                    </div>
-                    <div class="space-y-1">
-                        <div class="flex justify-between text-[10px] text-slate-400">
-                            <span>Water Level Height</span>
-                            <span id="waterLevelVal">22%</span>
+                <div class="space-y-3 pt-3 text-xs">
+                    <label class="flex items-center justify-between">
+                        <span class="font-medium text-slate-200">Enable reflection</span>
+                        <input type="checkbox" id="toggleWater" checked class="w-4 h-4 accent-cyan-400 rounded cursor-pointer">
+                    </label>
+                    <div>
+                        <p class="text-[10px] text-slate-400 mb-2">Choose a water style</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" data-water-preset="calm" class="water-preset px-2 py-2 rounded-lg border border-cyan-400/40 bg-cyan-400/15 text-cyan-100 text-[11px] font-medium">Calm</button>
+                            <button type="button" data-water-preset="soft" class="water-preset px-2 py-2 rounded-lg border border-slate-700 bg-slate-800/70 text-slate-300 text-[11px] font-medium">Soft waves</button>
+                            <button type="button" data-water-preset="bright" class="water-preset px-2 py-2 rounded-lg border border-slate-700 bg-slate-800/70 text-slate-300 text-[11px] font-medium">Shimmer</button>
                         </div>
-                        <input type="range" id="waterLevel" min="5" max="75" value="22" class="w-full accent-cyan-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
                     </div>
-                    <div class="space-y-1">
-                        <div class="flex justify-between text-[10px] text-slate-400">
-                            <span>Wave Amplitude</span>
-                            <span id="waterWaveVal">1.0x</span>
-                        </div>
-                        <input type="range" id="waterWave" min="0.2" max="3.0" step="0.1" value="1.0" class="w-full accent-cyan-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
-                    </div>
-                    <div class="space-y-1">
-                        <div class="flex justify-between text-[10px] text-slate-400">
-                            <span>Surface Shimmer</span>
-                            <span id="waterShimmerVal">55%</span>
-                        </div>
-                        <input type="range" id="waterShimmer" min="0" max="100" value="55" class="w-full accent-cyan-400 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
-                    </div>
+                    <p class="text-[10px] text-slate-500 leading-relaxed">The reflection follows your uploaded image, GIF or video. Drag the waterline anchor on the preview to change its height.</p>
+                </div>
+                <div class="hidden" aria-hidden="true">
+                    <input type="range" id="waterLevel" min="5" max="75" value="22">
+                    <input type="range" id="waterWave" min="0.2" max="3.0" step="0.1" value="0.45">
+                    <input type="range" id="waterShimmer" min="0" max="100" value="25">
+                    <span id="waterLevelVal">22%</span>
+                    <span id="waterWaveVal">0.5x</span>
+                    <span id="waterShimmerVal">25%</span>
                 </div>
             </details>
 
@@ -1084,6 +1064,7 @@
             const fairySag = document.getElementById('fairySag');
 
             const toggleAurora = document.getElementById('toggleAurora');
+            toggleAurora.checked = false;
             const auroraIntensity = document.getElementById('auroraIntensity');
             const toggleParallax = document.getElementById('toggleParallax');
 
@@ -1750,8 +1731,18 @@
                 const baseY = (height - drawH) / 2 + parallaxY;
 
                 const sliceHeight = 2;
-                const srcW = offscreenSceneCanvas.width;
-                const srcH = offscreenSceneCanvas.height;
+                const reflectionSource = sceneMediaElement &&
+                    (sceneMediaElement.tagName === 'VIDEO'
+                        ? sceneMediaElement.readyState >= 2
+                        : sceneMediaElement.complete)
+                    ? sceneMediaElement
+                    : offscreenSceneCanvas;
+                const srcW = reflectionSource.tagName === 'VIDEO'
+                    ? reflectionSource.videoWidth
+                    : (reflectionSource.naturalWidth || reflectionSource.width);
+                const srcH = reflectionSource.tagName === 'VIDEO'
+                    ? reflectionSource.videoHeight
+                    : (reflectionSource.naturalHeight || reflectionSource.height);
 
                 for (let y = waterY; y < height; y += sliceHeight) {
                     const depthFactor = (y - waterY) / waterHeight;
@@ -1761,7 +1752,7 @@
 
                     if (srcYRatio >= 0 && srcYRatio <= 1) {
                         ctx.drawImage(
-                            offscreenSceneCanvas,
+                            reflectionSource,
                             0, srcYRatio * srcH, srcW, Math.max(1, srcSliceH),
                             baseX + offset, y, drawW, sliceHeight
                         );
@@ -1902,10 +1893,7 @@
                         : sceneMediaElement.complete);
                 ctx.drawImage(activeScene ? sceneMediaElement : offscreenSceneCanvas, drawX, drawY, drawW, drawH);
 
-                // 2. Aurora Borealis Ribbons
-                drawAuroraBorealis(currentOffsetX, currentOffsetY, dtScale);
-
-                // 3. Transparent Water Ripple & Shimmer
+                // 2. Water Reflection
                 if (toggleWater.checked) {
                     drawTransparentWaterEffect(currentOffsetX, currentOffsetY, overscale, dtScale);
                 }
@@ -2020,6 +2008,29 @@
             });
             waterWave.addEventListener('input', (e) => { document.getElementById('waterWaveVal').innerText = `${parseFloat(e.target.value).toFixed(1)}x`; });
             waterShimmer.addEventListener('input', (e) => { document.getElementById('waterShimmerVal').innerText = `${e.target.value}%`; });
+
+            // Simple water presets keep the controls approachable.
+            const waterPresetValues = {
+                calm: { wave: 0.25, shimmer: 12 },
+                soft: { wave: 0.75, shimmer: 28 },
+                bright: { wave: 1.15, shimmer: 72 }
+            };
+            document.querySelectorAll('.water-preset').forEach(button => {
+                button.addEventListener('click', () => {
+                    const preset = waterPresetValues[button.dataset.waterPreset];
+                    if (!preset) return;
+                    waterWave.value = String(preset.wave);
+                    waterShimmer.value = String(preset.shimmer);
+                    document.getElementById('waterWaveVal').innerText = `${preset.wave.toFixed(1)}x`;
+                    document.getElementById('waterShimmerVal').innerText = `${preset.shimmer}%`;
+                    document.querySelectorAll('.water-preset').forEach(item => {
+                        item.classList.remove('border-cyan-400/40', 'bg-cyan-400/15', 'text-cyan-100');
+                        item.classList.add('border-slate-700', 'bg-slate-800/70', 'text-slate-300');
+                    });
+                    button.classList.remove('border-slate-700', 'bg-slate-800/70', 'text-slate-300');
+                    button.classList.add('border-cyan-400/40', 'bg-cyan-400/15', 'text-cyan-100');
+                });
+            });
 
             snowBackCount.addEventListener('input', (e) => { document.getElementById('snowBackCountVal').innerText = e.target.value; initSnow(); });
             snowMidCount.addEventListener('input', (e) => { document.getElementById('snowMidCountVal').innerText = e.target.value; initSnow(); });
@@ -3166,6 +3177,7 @@
                 toggleSmoke.checked = true;
                 smokeSpeed.value = '0.35';
 
+                toggleAurora.checked = false;
                 toggleGlow.checked = true;
                 toggleLockUI.checked = true;
                 lockscreenOverlay.classList.remove('opacity-0');
